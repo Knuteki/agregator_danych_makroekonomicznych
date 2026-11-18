@@ -187,4 +187,4 @@ year,country_code,inflation_rate_pct,unemployment_rate_pct,gdp_growth_rate_pct,t
 ---
 
 *Projekt akademicki – Programowanie Komputerów*  
-*Autor: Junior Data Engineer candidate*
+
