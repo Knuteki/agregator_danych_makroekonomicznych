@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
  *     - wybieramy film z najwyzszym revenue jako topMovieTitle
  *     - tworzymy AgregatedRecord ze wszystkimi danymi
  *
- * Wynik jest sortowany rosnaco po roku.
+ * Wynik jest sortowany rosnaco po roku i kraju.
  *
  * Etap 3 – warstwa Transform.
  */
@@ -44,8 +44,10 @@ public class DataMerger {
 
         // Grupujemy filmy po roku: Map<Year, List<MovieData>>
         Map<Integer, List<MovieData>> moviesByYear = movies.stream()
+                .filter(m -> m.getYear() != null)
                 .collect(Collectors.groupingBy(MovieData::getYear));
 
+        Map<Integer, YearMovies> statsByYear = new HashMap<>();
         List<AgregatedRecord> result = new ArrayList<>();
 
         for (MacroIndicator macro : macroIndicators) {
@@ -54,48 +56,57 @@ public class DataMerger {
             record.setCountryCode(macro.getCountryCode());
 
             // Kopiujemy wskazniki makro
-            record.setInflationRate(macro.getInflationRate());
-            record.setUnemploymentRate(macro.getUnemploymentRate());
-            record.setGdpGrowthRate(macro.getGdpGrowthRate());
+            record.setInflationRate(round(macro.getInflationRate()));
+            record.setUnemploymentRate(round(macro.getUnemploymentRate()));
+            record.setGdpGrowthRate(round(macro.getGdpGrowthRate()));
 
-            // Pobieramy filmy z tego roku
-            List<MovieData> yearMovies = moviesByYear
-                    .getOrDefault(macro.getYear(), Collections.emptyList());
+            record.setGdpPerCapitaGrowth(round(macro.getGdpPerCapitaGrowth()));
+            record.setConsumptionPerCapitaGrowth(round(macro.getConsumptionPerCapitaGrowth()));
+            record.setPopulation(macro.getPopulation());
+            record.setImputedFields(macro.getImputedFields());
 
-            if (yearMovies.isEmpty()) {
-                log.warn("[Merger] Brak danych filmowych dla roku {}", macro.getYear());
-                record.setTotalBoxOfficeUSD(BigDecimal.ZERO);
-                record.setMoviesCount(0);
-                record.setTopMovieTitle("N/A");
-            } else {
-                // Suma przychodow wszystkich filmow z tego roku
-                BigDecimal totalRevenue = yearMovies.stream()
-                        .map(MovieData::getRevenueUSD)
-                        .filter(Objects::nonNull)
-                        .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-                // Film z najwyzszym przychodem (top box-office roku)
-                MovieData topMovie = yearMovies.stream()
-                        .filter(m -> m.getRevenueUSD() != null)
-                        .max(Comparator.comparing(MovieData::getRevenueUSD))
-                        .orElse(yearMovies.get(0));
-
-                record.setTotalBoxOfficeUSD(totalRevenue.setScale(2, RoundingMode.HALF_UP));
-                record.setMoviesCount(yearMovies.size());
-                record.setTopMovieTitle(topMovie.getTitle());
-
-                log.debug("[Merger] Rok {}: {} filmow | revenue={} USD | top='{}'",
-                        macro.getYear(), yearMovies.size(),
-                        totalRevenue.setScale(2, RoundingMode.HALF_UP), topMovie.getTitle());
-
-            }
+            // Box-office jest globalny – liczymy go raz na rok, nie raz na kraj
+            YearMovies movieStats = statsByYear.computeIfAbsent(macro.getYear(),
+                    y -> summarize(y, moviesByYear.getOrDefault(y, Collections.emptyList())));
+            record.setTotalBoxOfficeUSD(movieStats.total());
+            record.setMoviesCount(movieStats.count());
+            record.setTopMovieTitle(movieStats.topTitle());
+            record.setTopMovieRevenueUSD(movieStats.topRevenue());
 
             result.add(record);
         }
 
-        // Sortujemy rosnaco po roku
-        result.sort(Comparator.comparing(AgregatedRecord::getYear));
+        // Sortujemy rosnaco po roku, a w obrebie roku po kraju
+        result.sort(Comparator.comparing(AgregatedRecord::getYear)
+                .thenComparing(AgregatedRecord::getCountryCode,
+                        Comparator.nullsLast(Comparator.naturalOrder())));
         log.info("[Merger] Scalanie zakonczone: {} rekordow AgregatedRecord", result.size());
         return result;
+    }
+
+    private record YearMovies(BigDecimal total, int count, String topTitle, BigDecimal topRevenue) {}
+
+    private static YearMovies summarize(Integer year, List<MovieData> movies) {
+        Optional<MovieData> top = movies.stream()
+                .filter(m -> m.getRevenueUSD() != null)
+                .max(Comparator.comparing(MovieData::getRevenueUSD));
+        if (top.isEmpty()) {
+            log.warn("[Merger] Brak danych filmowych dla roku {}", year);
+            return new YearMovies(BigDecimal.ZERO, 0, "N/A", null);
+        }
+        BigDecimal total = movies.stream()
+                .map(MovieData::getRevenueUSD)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
+        log.debug("[Merger] Rok {}: {} filmow | revenue={} USD | top='{}'",
+                year, movies.size(), total, top.get().getTitle());
+        return new YearMovies(total, movies.size(), top.get().getTitle(),
+                top.get().getRevenueUSD().setScale(2, RoundingMode.HALF_UP));
+    }
+
+    /** Zaokragla do 4 miejsc – jak kolumny NUMBER(10,4) w Oracle. */
+    private static BigDecimal round(BigDecimal value) {
+        return value != null ? value.setScale(4, RoundingMode.HALF_UP) : null;
     }
 }
