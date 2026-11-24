@@ -2,7 +2,9 @@ package com.agregator.model;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Zunifikowany rekord danych – wynik polaczenia (Merge) wskaznikow makro
@@ -28,6 +30,25 @@ public class AgregatedRecord {
     private BigDecimal totalBoxOfficeUSD;  // suma przychodow top-N filmow w USD
     private Integer moviesCount;           // liczba filmow uwzglednionych
     private String topMovieTitle;          // tytul filmu z najwyzszym przychodem
+    private BigDecimal topMovieRevenueUSD; // przychod samego topMovieTitle (null = brak filmow)
+
+    // --- Analiza efektu szminki (LipstickAnalyzer) ---
+    private BigDecimal gdpPerCapitaGrowth; // realny wzrost PKB na osobe, %
+    private BigDecimal consumptionPerCapitaGrowth; // realny wzrost konsumpcji prywatnej na osobe, %
+    private BigDecimal population; // liczba ludnosci
+    private BigDecimal unemploymentChange; // zmiana bezrobocia r/r, pkt proc.
+    private BigDecimal culturePerCapitaEUR; // wydatki na uslugi kulturalne na osobe, ceny biezace
+    private BigDecimal cultureRealPerCapitaEUR; // jw., ceny stale 2020
+    private BigDecimal cultureRealGrowthPct; // zmiana r/r powyzszego, %
+    private BigDecimal cultureSharePct; // udzial kultury w konsumpcji, %
+    private BigDecimal cultureShareChange; // zmiana r/r udzialu, pkt proc.
+    private BigDecimal boxOfficeRealUSD; // box-office top N w USD z 2010 r.
+    private BigDecimal boxOfficeRealGrowthPct; // zmiana r/r powyzszego, %
+    private Boolean pandemicYear; // rok zaklocony pandemia
+    private Boolean economicSlowdown; // null = za malo danych
+    private String lipstickBasis; // na jakich wydatkach oparta jest ocena
+    private LipstickEffect lipstickEffect; // ocena efektu szminki
+    private Set<String> imputedFields = Set.of(); // pola uzupelnione srednia
 
     private LocalDateTime createdAt;       // timestamp wygenerowania rekordu
 
@@ -36,8 +57,7 @@ public class AgregatedRecord {
     // ----------------------------------------------------------------
 
     public AgregatedRecord() {
-        this.createdAt = LocalDateTime.now();
-        this.countryCode = "PL";
+        this.createdAt = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
     }
 
     public AgregatedRecord(Integer year, String countryCode,
@@ -87,6 +107,57 @@ public class AgregatedRecord {
     public String getTopMovieTitle() { return topMovieTitle; }
     public void setTopMovieTitle(String topMovieTitle) { this.topMovieTitle = topMovieTitle; }
 
+    public BigDecimal getTopMovieRevenueUSD() { return topMovieRevenueUSD; }
+    public void setTopMovieRevenueUSD(BigDecimal topMovieRevenueUSD) { this.topMovieRevenueUSD = topMovieRevenueUSD; }
+
+    public BigDecimal getGdpPerCapitaGrowth() { return gdpPerCapitaGrowth; }
+    public void setGdpPerCapitaGrowth(BigDecimal gdpPerCapitaGrowth) { this.gdpPerCapitaGrowth = gdpPerCapitaGrowth; }
+
+    public BigDecimal getConsumptionPerCapitaGrowth() { return consumptionPerCapitaGrowth; }
+    public void setConsumptionPerCapitaGrowth(BigDecimal consumptionPerCapitaGrowth) { this.consumptionPerCapitaGrowth = consumptionPerCapitaGrowth; }
+
+    public BigDecimal getPopulation() { return population; }
+    public void setPopulation(BigDecimal population) { this.population = population; }
+
+    public BigDecimal getUnemploymentChange() { return unemploymentChange; }
+    public void setUnemploymentChange(BigDecimal unemploymentChange) { this.unemploymentChange = unemploymentChange; }
+
+    public BigDecimal getCulturePerCapitaEUR() { return culturePerCapitaEUR; }
+    public void setCulturePerCapitaEUR(BigDecimal culturePerCapitaEUR) { this.culturePerCapitaEUR = culturePerCapitaEUR; }
+
+    public BigDecimal getCultureRealPerCapitaEUR() { return cultureRealPerCapitaEUR; }
+    public void setCultureRealPerCapitaEUR(BigDecimal cultureRealPerCapitaEUR) { this.cultureRealPerCapitaEUR = cultureRealPerCapitaEUR; }
+
+    public BigDecimal getCultureRealGrowthPct() { return cultureRealGrowthPct; }
+    public void setCultureRealGrowthPct(BigDecimal cultureRealGrowthPct) { this.cultureRealGrowthPct = cultureRealGrowthPct; }
+
+    public BigDecimal getCultureSharePct() { return cultureSharePct; }
+    public void setCultureSharePct(BigDecimal cultureSharePct) { this.cultureSharePct = cultureSharePct; }
+
+    public BigDecimal getCultureShareChange() { return cultureShareChange; }
+    public void setCultureShareChange(BigDecimal cultureShareChange) { this.cultureShareChange = cultureShareChange; }
+
+    public BigDecimal getBoxOfficeRealUSD() { return boxOfficeRealUSD; }
+    public void setBoxOfficeRealUSD(BigDecimal boxOfficeRealUSD) { this.boxOfficeRealUSD = boxOfficeRealUSD; }
+
+    public BigDecimal getBoxOfficeRealGrowthPct() { return boxOfficeRealGrowthPct; }
+    public void setBoxOfficeRealGrowthPct(BigDecimal boxOfficeRealGrowthPct) { this.boxOfficeRealGrowthPct = boxOfficeRealGrowthPct; }
+
+    public Boolean getPandemicYear() { return pandemicYear; }
+    public void setPandemicYear(Boolean pandemicYear) { this.pandemicYear = pandemicYear; }
+
+    public Boolean getEconomicSlowdown() { return economicSlowdown; }
+    public void setEconomicSlowdown(Boolean economicSlowdown) { this.economicSlowdown = economicSlowdown; }
+
+    public String getLipstickBasis() { return lipstickBasis; }
+    public void setLipstickBasis(String lipstickBasis) { this.lipstickBasis = lipstickBasis; }
+
+    public LipstickEffect getLipstickEffect() { return lipstickEffect; }
+    public void setLipstickEffect(LipstickEffect lipstickEffect) { this.lipstickEffect = lipstickEffect; }
+
+    public Set<String> getImputedFields() { return imputedFields; }
+    public void setImputedFields(Set<String> imputedFields) { this.imputedFields = imputedFields; }
+
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
@@ -118,6 +189,7 @@ public class AgregatedRecord {
                ", gdpGrowthRate=" + gdpGrowthRate +
                ", totalBoxOffice=" + totalBoxOfficeUSD + "USD" +
                ", moviesCount=" + moviesCount +
-               ", topMovie='" + topMovieTitle + '\'' + '}';
+               ", topMovie='" + topMovieTitle + '\'' +
+               ", topMovieRevenue=" + topMovieRevenueUSD + "USD}";
     }
 }

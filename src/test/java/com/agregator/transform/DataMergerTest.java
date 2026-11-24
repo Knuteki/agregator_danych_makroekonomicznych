@@ -74,6 +74,8 @@ class DataMergerTest {
 
         assertEquals("Blockbuster", result.get(0).getTopMovieTitle(),
             "Top film powinien byc 'Blockbuster' (najwyzszy revenue)");
+        assertEquals(0, bd(900_000_000L).compareTo(result.get(0).getTopMovieRevenueUSD()),
+            "Przychod top filmu, a nie suma");
     }
 
     @Test
@@ -127,6 +129,17 @@ class DataMergerTest {
         assertEquals(0, bd(11.4).compareTo(rec.getInflationRate()),  "Inflacja");
         assertEquals(0, bd(5.0) .compareTo(rec.getUnemploymentRate()), "Bezrobocie");
         assertEquals(0, bd(2.1) .compareTo(rec.getGdpGrowthRate()),  "PKB");
+    }
+
+    @Test
+    @DisplayName("Powinien zachowac kod kazdego kraju i sortowac po roku oraz kraju")
+    void shouldKeepCountryCodes() {
+        List<AgregatedRecord> result = merger.merge(
+                List.of(macro(2020, "US", 1, 1, 1), macro(2020, "DE", 2, 2, 2), macro(2019, "US", 3, 3, 3)),
+                List.of(movie(2020, "Film", 100L, 1)));
+
+        assertEquals(List.of("2019US", "2020DE", "2020US"),
+                result.stream().map(r -> r.getYear() + r.getCountryCode()).toList());
     }
 
     @Test

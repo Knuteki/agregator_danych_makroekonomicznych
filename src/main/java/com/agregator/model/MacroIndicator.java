@@ -2,6 +2,8 @@ package com.agregator.model;
 
 import java.math.BigDecimal;
 import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Reprezentuje wskazniki makroekonomiczne dla danego kraju i roku.
@@ -19,6 +21,10 @@ public class MacroIndicator {
     private BigDecimal inflationRate;      // CPI inflation, % rocznie
     private BigDecimal unemploymentRate;   // % sily roboczej
     private BigDecimal gdpGrowthRate;      // realny wzrost PKB, %
+    private BigDecimal gdpPerCapitaGrowth; // realny wzrost PKB na osobe, %
+    private BigDecimal consumptionPerCapitaGrowth; // realny wzrost konsumpcji prywatnej na osobe, %
+    private BigDecimal population; // liczba ludnosci
+    private final Set<String> imputedFields = new TreeSet<>(); // pola uzupelnione srednia
 
     // ----------------------------------------------------------------
     // Konstruktory
@@ -55,6 +61,17 @@ public class MacroIndicator {
 
     public BigDecimal getGdpGrowthRate() { return gdpGrowthRate; }
     public void setGdpGrowthRate(BigDecimal gdpGrowthRate) { this.gdpGrowthRate = gdpGrowthRate; }
+
+    public BigDecimal getGdpPerCapitaGrowth() { return gdpPerCapitaGrowth; }
+    public void setGdpPerCapitaGrowth(BigDecimal gdpPerCapitaGrowth) { this.gdpPerCapitaGrowth = gdpPerCapitaGrowth; }
+
+    public BigDecimal getConsumptionPerCapitaGrowth() { return consumptionPerCapitaGrowth; }
+    public void setConsumptionPerCapitaGrowth(BigDecimal consumptionPerCapitaGrowth) { this.consumptionPerCapitaGrowth = consumptionPerCapitaGrowth; }
+
+    public BigDecimal getPopulation() { return population; }
+    public void setPopulation(BigDecimal population) { this.population = population; }
+
+    public Set<String> getImputedFields() { return imputedFields; }
 
     // ----------------------------------------------------------------
     // equals / hashCode – klucz: rok + kraj

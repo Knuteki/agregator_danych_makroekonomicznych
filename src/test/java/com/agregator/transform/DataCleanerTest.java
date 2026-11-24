@@ -93,6 +93,18 @@ class DataCleanerTest {
     }
 
     @Test
+    @DisplayName("Imputacja nie powinna mieszac krajow ani wymyslac zera")
+    void shouldImputePerCountry() {
+        List<MacroIndicator> result = cleaner.cleanMacroIndicators(Arrays.asList(
+                macro(2019, "PL", 2.0, null, 3.0),
+                macro(2020, "PL", null, null, 1.0),
+                macro(2019, "TR", 60.0, 10.0, 5.0)));
+
+        assertEquals(0, bd(2.0).compareTo(result.get(1).getInflationRate()));
+        assertNull(result.get(1).getUnemploymentRate(), "brak danych kraju -> null");
+    }
+
+    @Test
     @DisplayName("Powinien usunac outliery inflacji powyzej 1000%")
     void shouldRemoveInflationOutliers() {
         MacroIndicator normal  = macro(2020, "PL", 2.5, 5.0, 1.0);
