@@ -9,6 +9,10 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -17,7 +21,7 @@ import java.util.stream.Collectors;
  * Operacje wykonywane na danych makro (MacroIndicator):
  *   1. Usuwanie duplikatow (distinct by year + countryCode)
  *   2. Usuwanie oczywistych outlierow inflacji (> 1000% = hiperinflacja)
- *   3. Uzupelnianie brakujacych wartosci (null) przez global mean imputation
+ *   3. Uzupelnianie brakujacych wartosci (null) srednia danego kraju
  *
  * Operacje wykonywane na danych filmowych (MovieData):
  *   1. Usuwanie duplikatow (distinct by tmdbId)
@@ -74,49 +78,55 @@ public class DataCleaner {
     }
 
     /**
-     * Uzupelnia null-e w polach inflacji / bezrobocia / PKB
-     * uzywajac sredniej globalnej (Global Mean Imputation).
-     * Metoda modyfikuje liste in-place.
+     * Uzupelnia null-e w polach inflacji / bezrobocia / PKB srednia danego kraju.
+     * Kraje liczone sa osobno, aby np. inflacja Turcji nie trafila do Polski.
+     * Jesli kraj nie ma ani jednej wartosci wskaznika, pole pozostaje null.
+     * Metoda modyfikuje obiekty in-place.
      */
     private void imputeMacroNulls(List<MacroIndicator> indicators) {
-        BigDecimal avgInflation    = computeAverage(indicators, "inflation");
-        BigDecimal avgUnemployment = computeAverage(indicators, "unemployment");
-        BigDecimal avgGdp          = computeAverage(indicators, "gdp");
+        Map<String, List<MacroIndicator>> byCountry = indicators.stream()
+                .collect(Collectors.groupingBy(m -> String.valueOf(m.getCountryCode())));
 
-        for (MacroIndicator m : indicators) {
-            if (m.getInflationRate() == null) {
-                m.setInflationRate(avgInflation);
-                log.debug("[Cleaner] Imputacja inflacji rok={} -> {}", m.getYear(), avgInflation);
-            }
-            if (m.getUnemploymentRate() == null) {
-                m.setUnemploymentRate(avgUnemployment);
-                log.debug("[Cleaner] Imputacja bezrobocia rok={} -> {}", m.getYear(), avgUnemployment);
-            }
-            if (m.getGdpGrowthRate() == null) {
-                m.setGdpGrowthRate(avgGdp);
-                log.debug("[Cleaner] Imputacja PKB rok={} -> {}", m.getYear(), avgGdp);
-            }
+        byCountry.forEach((country, list) -> {
+            impute(list, country, "inflation",
+                    MacroIndicator::getInflationRate, MacroIndicator::setInflationRate);
+            impute(list, country, "unemployment",
+                    MacroIndicator::getUnemploymentRate, MacroIndicator::setUnemploymentRate);
+            impute(list, country, "gdp",
+                    MacroIndicator::getGdpGrowthRate, MacroIndicator::setGdpGrowthRate);
+        });
+    }
+
+    private void impute(List<MacroIndicator> indicators, String country, String field,
+                        Function<MacroIndicator, BigDecimal> getter,
+                        BiConsumer<MacroIndicator, BigDecimal> setter) {
+        List<MacroIndicator> missing = indicators.stream()
+                .filter(m -> getter.apply(m) == null)
+                .toList();
+        if (missing.isEmpty()) return;
+
+        BigDecimal average = computeAverage(indicators, getter);
+        if (average == null) {
+            log.warn("[Cleaner] {}: brak danych '{}' w calym zakresie – pole pozostaje puste",
+                    country, field);
+            return;
+        }
+        for (MacroIndicator m : missing) {
+            setter.accept(m, average);
+            m.getImputedFields().add(field);
+            log.warn("[Cleaner] Imputacja: {} {} {} -> srednia {}",
+                    country, m.getYear(), field, average);
         }
     }
 
-    /**
-     * Oblicza srednia dla wybranego pola z listy MacroIndicator (pomija null-e).
-     *
-     * @param field "inflation" | "unemployment" | "gdp"
-     * @return srednia lub BigDecimal.ZERO jesli brak danych
-     */
-    private BigDecimal computeAverage(List<MacroIndicator> indicators, String field) {
+    /** @return srednia z wartosci nie-null albo null, jesli takich nie ma */
+    private BigDecimal computeAverage(List<MacroIndicator> indicators,
+                                      Function<MacroIndicator, BigDecimal> getter) {
         List<BigDecimal> values = indicators.stream()
-                .map(m -> {
-                    if ("inflation".equals(field))    return m.getInflationRate();
-                    if ("unemployment".equals(field)) return m.getUnemploymentRate();
-                    if ("gdp".equals(field))          return m.getGdpGrowthRate();
-                    return null;
-                })
-                .filter(v -> v != null)
-                .collect(java.util.stream.Collectors.toList());
-
-        if (values.isEmpty()) return BigDecimal.ZERO;
+                .map(getter)
+                .filter(Objects::nonNull)
+                .toList();
+        if (values.isEmpty()) return null;
 
         BigDecimal sum = values.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
         return sum.divide(BigDecimal.valueOf(values.size()), 4, RoundingMode.HALF_UP);

@@ -2,206 +2,167 @@ package com.agregator.extract;
 
 import com.agregator.model.MacroIndicator;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
 
 /**
  * Klient HTTP do World Bank Open Data API v2.
- * Pobiera wskazniki makroekonomiczne (inflacja, bezrobocie, PKB) dla podanego kraju.
+ * Pobiera wskazniki makroekonomiczne (inflacja, bezrobocie, PKB) dla listy krajow.
  *
  * Dokumentacja API: https://datahelpdesk.worldbank.org/knowledgebase/articles/889392
  *
- * Przykladowy URL:
- *   https://api.worldbank.org/v2/country/PL/indicator/FP.CPI.TOTL.ZG?format=json&mrv=20
+ * Jedno zapytanie na wskaznik obejmuje wszystkie kraje i caly zakres lat:
+ *   https://api.worldbank.org/v2/country/PL;US/indicator/FP.CPI.TOTL.ZG?format=json&date=2010:2024
  *
  * Format odpowiedzi JSON:
- *   [ { metadane... }, [ { date: "2023", value: 11.5 }, ... ] ]
- *
- * Etap 2 – warstwa Extract, wielowatkowosc z CompletableFuture.
+ *   [ { metadane }, [ { country: {id: "PL"}, date: "2023", value: 11.5 }, ... ] ]
  */
-public class WorldBankClient {
+public class WorldBankClient implements AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(WorldBankClient.class);
 
-    // Kody wskaznikow World Bank
-    private static final String INDICATOR_INFLATION    = "FP.CPI.TOTL.ZG";   // CPI inflation %
-    private static final String INDICATOR_UNEMPLOYMENT = "SL.UEM.TOTL.ZS";   // Unemployment %
+    private static final String INDICATOR_INFLATION    = "FP.CPI.TOTL.ZG";    // CPI inflation %
+    private static final String INDICATOR_UNEMPLOYMENT = "SL.UEM.TOTL.ZS";    // Unemployment %
     private static final String INDICATOR_GDP_GROWTH   = "NY.GDP.MKTP.KD.ZG"; // Real GDP growth %
 
+    private static final String INDICATOR_GDP_PC       = "NY.GDP.PCAP.KD.ZG"; // Real GDP per capita growth %
+    private static final String INDICATOR_CONSUMPTION  = "NE.CON.PRVT.PC.KD.ZG"; // Real consumption per capita growth %
+    private static final String INDICATOR_POPULATION   = "SP.POP.TOTL";
+    private static final String INDICATOR_CPI_INDEX    = "FP.CPI.TOTL";       // CPI, 2010 = 100
+
     private static final String BASE_URL = "https://api.worldbank.org/v2";
+    private static final int PER_PAGE = 20_000;
 
-    private final HttpClient httpClient;
-    private final ObjectMapper objectMapper;
-    private final String countryCode;     // np. "PL" dla Polski
-    private final int mostRecentValues;   // ile lat wstecz pobierac
+    private final String baseUrl;
+    private final List<String> countryCodes;
+    private final int startYear;
+    private final int endYear;
+    private final ApiHttpClient http;
 
-    public WorldBankClient(String countryCode, int mostRecentValues) {
-        this.countryCode = countryCode;
-        this.mostRecentValues = mostRecentValues;
-        this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(10))
-                .build();
-        this.objectMapper = new ObjectMapper();
+    public WorldBankClient(List<String> countryCodes, int startYear, int endYear) {
+        this(BASE_URL, countryCodes, startYear, endYear, new ApiHttpClient(3));
+    }
+
+    WorldBankClient(String baseUrl, List<String> countryCodes,
+                    int startYear, int endYear, ApiHttpClient http) {
+        this.baseUrl = baseUrl;
+        this.countryCodes = List.copyOf(countryCodes);
+        this.startYear = startYear;
+        this.endYear = endYear;
+        this.http = http;
     }
 
     /**
-     * Pobiera wszystkie 3 wskazniki makro rownolegle (CompletableFuture).
-     * Zadne z zadan nie blokuje watku glownego.
+     * Pobiera wszystkie wskazniki rownolegle. Future konczy sie wyjatkiem, jesli
+     * ktoregos wskaznika nie udalo sie pobrac.
      *
-     * @return CompletableFuture z lista MacroIndicator (posortowana malejaco po roku)
+     * @return rekordy posortowane po kraju i roku; kod kraju pochodzi z odpowiedzi API
      */
     public CompletableFuture<List<MacroIndicator>> fetchAllIndicatorsAsync() {
-        log.info("[WorldBank] Start pobierania dla kraju={}, mrv={}", countryCode, mostRecentValues);
+        log.info("[WorldBank] Start pobierania dla krajow={}, lata {}–{}",
+                countryCodes, startYear, endYear);
 
-        // 3 rownolegle zapytania HTTP
-        CompletableFuture<List<YearValue>> inflFuture  = fetchIndicatorAsync(INDICATOR_INFLATION);
-        CompletableFuture<List<YearValue>> unempFuture = fetchIndicatorAsync(INDICATOR_UNEMPLOYMENT);
-        CompletableFuture<List<YearValue>> gdpFuture   = fetchIndicatorAsync(INDICATOR_GDP_GROWTH);
+        CompletableFuture<JsonNode> inflation    = fetchIndicatorAsync(INDICATOR_INFLATION);
+        CompletableFuture<JsonNode> unemployment = fetchIndicatorAsync(INDICATOR_UNEMPLOYMENT);
+        CompletableFuture<JsonNode> gdp          = fetchIndicatorAsync(INDICATOR_GDP_GROWTH);
 
-        // Lacze wyniki dopiero gdy wszystkie sa gotowe
-        return CompletableFuture.allOf(inflFuture, unempFuture, gdpFuture)
-                .thenApply(v -> mergeIntoRecords(
-                        inflFuture.join(),
-                        unempFuture.join(),
-                        gdpFuture.join()))
-                .exceptionally(ex -> {
-                    log.error("[WorldBank] Blad podczas pobierania danych: {}", ex.getMessage());
-                    return new ArrayList<>();
-                });
+        CompletableFuture<JsonNode> gdpPc        = fetchIndicatorAsync(INDICATOR_GDP_PC);
+        CompletableFuture<JsonNode> consumption  = fetchIndicatorAsync(INDICATOR_CONSUMPTION);
+        CompletableFuture<JsonNode> population   = fetchIndicatorAsync(INDICATOR_POPULATION);
+
+        return CompletableFuture.allOf(inflation, unemployment, gdp, gdpPc, consumption, population).thenApply(v -> {
+            Map<String, MacroIndicator> records = new HashMap<>();
+            Set<String> returnedCodes = new HashSet<>();
+            collect(inflation.join(),    records, returnedCodes, MacroIndicator::setInflationRate);
+            collect(unemployment.join(), records, returnedCodes, MacroIndicator::setUnemploymentRate);
+            collect(gdp.join(),          records, returnedCodes, MacroIndicator::setGdpGrowthRate);
+            collect(gdpPc.join(),        records, returnedCodes, MacroIndicator::setGdpPerCapitaGrowth);
+            collect(consumption.join(),  records, returnedCodes, MacroIndicator::setConsumptionPerCapitaGrowth);
+            collect(population.join(),   records, returnedCodes, MacroIndicator::setPopulation);
+
+            countryCodes.stream()
+                    .filter(code -> !returnedCodes.contains(code))
+                    .forEach(code -> log.warn(
+                            "[WorldBank] Brak danych dla kraju '{}' – sprawdz kod ISO", code));
+
+            List<MacroIndicator> result = new ArrayList<>(records.values());
+            result.sort(Comparator.comparing(MacroIndicator::getCountryCode)
+                    .thenComparing(MacroIndicator::getYear));
+            log.info("[WorldBank] Sparsowano {} rekordow makro", result.size());
+            return result;
+        });
     }
 
-    // ----------------------------------------------------------------
-    // Metody pomocnicze – prywatne
-    // ----------------------------------------------------------------
-
-    /**
-     * Pobiera jeden wskaznik jako liste par (rok, wartosc).
-     */
-    private CompletableFuture<List<YearValue>> fetchIndicatorAsync(String indicatorCode) {
-        String url = String.format(
-                "%s/country/%s/indicator/%s?format=json&mrv=%d",
-                BASE_URL, countryCode, indicatorCode, mostRecentValues);
-
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .timeout(Duration.ofSeconds(15))
-                .GET()
-                .build();
-
-        log.debug("[WorldBank] GET wskaznik={} url={}", indicatorCode, url);
-
-        return httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
-                .thenApply(response -> {
-                    int status = response.statusCode();
-                    if (status == 404) {
-                        log.warn("[WorldBank] HTTP 404 – wskaznik nieznany: {}", indicatorCode);
-                        return new ArrayList<YearValue>();
-                    }
-                    if (status != 200) {
-                        log.warn("[WorldBank] HTTP {} dla wskaznika: {}", status, indicatorCode);
-                        return new ArrayList<YearValue>();
-                    }
-                    return parseValues(response.body(), indicatorCode);
-                })
-                .exceptionally(ex -> {
-                    log.error("[WorldBank] Blad sieci dla {}: {}", indicatorCode, ex.getMessage());
-                    return new ArrayList<>();
-                });
-    }
-
-    /**
-     * Parsuje JSON World Bank API do listy par (rok, wartosc).
-     * Format: [ metadane, [ {date:"2023", value:11.5}, ... ] ]
-     */
-    private List<YearValue> parseValues(String json, String indicatorCode) {
-        List<YearValue> result = new ArrayList<>();
-        try {
-            JsonNode root = objectMapper.readTree(json);
-            if (!root.isArray() || root.size() < 2) return result;
-
-            JsonNode dataArray = root.get(1);
-            for (JsonNode entry : dataArray) {
-                String dateStr  = entry.path("date").asText(null);
-                JsonNode valNode = entry.path("value");
-
-                Integer year  = dateStr != null ? Integer.parseInt(dateStr.trim()) : null;
-                Double  value = (!valNode.isNull() && year != null) ? valNode.asDouble() : null;
-                result.add(new YearValue(year, value));
+    /** Indeks CPI USA (2010 = 100) wg roku – do przeliczania kwot w USD na ceny stale. */
+    public CompletableFuture<Map<Integer, BigDecimal>> fetchUsCpiAsync() {
+        return fetchIndicatorAsync(INDICATOR_CPI_INDEX, "US").thenApply(root -> {
+            Map<Integer, BigDecimal> cpi = new HashMap<>();
+            for (JsonNode entry : root.path(1)) {
+                if (entry.path("value").isNumber()) {
+                    cpi.put(entry.path("date").asInt(), entry.path("value").decimalValue());
+                }
             }
-        } catch (Exception e) {
-            log.error("[WorldBank] Blad parsowania JSON dla {}: {}", indicatorCode, e.getMessage());
-        }
-        return result;
+            return cpi;
+        });
     }
 
-    /**
-     * Scala trzy listy YearValue w liste MacroIndicator, dopasowujac po roku.
-     */
-    private List<MacroIndicator> mergeIntoRecords(
-            List<YearValue> inflList,
-            List<YearValue> unempList,
-            List<YearValue> gdpList) {
-
-        // Budujemy mapy rok -> wartosc dla kazdego wskaznika
-        java.util.Map<Integer, Double> inflMap  = toMap(inflList);
-        java.util.Map<Integer, Double> unempMap = toMap(unempList);
-        java.util.Map<Integer, Double> gdpMap   = toMap(gdpList);
-
-        // Zbior wszystkich lat z jakiejkolwiek listy
-        java.util.Set<Integer> allYears = new java.util.TreeSet<>(java.util.Collections.reverseOrder());
-        inflList.forEach(yv  -> { if (yv.year != null) allYears.add(yv.year); });
-        unempList.forEach(yv -> { if (yv.year != null) allYears.add(yv.year); });
-        gdpList.forEach(yv   -> { if (yv.year != null) allYears.add(yv.year); });
-
-        List<MacroIndicator> indicators = new ArrayList<>();
-        for (Integer year : allYears) {
-            MacroIndicator m = new MacroIndicator();
-            m.setYear(year);
-            m.setCountryCode(countryCode);
-            m.setInflationRate(toBD(inflMap.get(year)));
-            m.setUnemploymentRate(toBD(unempMap.get(year)));
-            m.setGdpGrowthRate(toBD(gdpMap.get(year)));
-            indicators.add(m);
-        }
-
-        log.info("[WorldBank] Sparsowano {} rekordow makro dla kraju={}", indicators.size(), countryCode);
-        return indicators;
+    private CompletableFuture<JsonNode> fetchIndicatorAsync(String indicatorCode) {
+        return fetchIndicatorAsync(indicatorCode, String.join(";", countryCodes));
     }
 
-    private java.util.Map<Integer, Double> toMap(List<YearValue> list) {
-        java.util.Map<Integer, Double> map = new java.util.HashMap<>();
-        for (YearValue yv : list) {
-            if (yv.year != null) map.put(yv.year, yv.value);
-        }
-        return map;
+    private CompletableFuture<JsonNode> fetchIndicatorAsync(String indicatorCode, String countries) {
+        return http.getJson(String.format(
+                "%s/country/%s/indicator/%s?format=json&date=%d:%d&per_page=%d",
+                baseUrl, countries, indicatorCode,
+                startYear, endYear, PER_PAGE));
     }
 
-    private BigDecimal toBD(Double value) {
-        return value != null ? BigDecimal.valueOf(value) : null;
+    /** Dopisuje wartosci jednego wskaznika do rekordow o kluczu kraj + rok. */
+    private void collect(JsonNode root, Map<String, MacroIndicator> records,
+                         Set<String> returnedCodes,
+                         BiConsumer<MacroIndicator, BigDecimal> setter) {
+        if (root.size() < 2) {
+            // API zwraca blad jako HTTP 200: [ { "message": [ ... ] } ]
+            log.warn("[WorldBank] Odpowiedz bez danych: {}",
+                    root.path(0).path("message").path(0).path("value").asText("brak opisu"));
+            return;
+        }
+        for (JsonNode entry : root.get(1)) {
+            String iso3 = entry.path("countryiso3code").asText("");
+            // World Bank oznacza swiat jako "1W" – uzywamy czytelniejszego WLD
+            String iso2 = "WLD".equals(iso3) ? "WLD" : entry.path("country").path("id").asText("");
+            int year = entry.path("date").asInt(0);
+            if (iso2.isEmpty() || year == 0) continue;
+
+            returnedCodes.add(iso2);
+            returnedCodes.add(iso3);
+
+            MacroIndicator record = records.computeIfAbsent(iso2 + "|" + year, k -> {
+                MacroIndicator m = new MacroIndicator();
+                m.setYear(year);
+                m.setCountryCode(iso2);
+                return m;
+            });
+            JsonNode value = entry.path("value");
+            if (value.isNumber()) {
+                setter.accept(record, value.decimalValue());
+            }
+        }
     }
 
-    // ----------------------------------------------------------------
-    // Prywatna klasa pomocnicza – para (rok, wartosc)
-    // ----------------------------------------------------------------
-
-    private static class YearValue {
-        final Integer year;
-        final Double  value;
-
-        YearValue(Integer year, Double value) {
-            this.year  = year;
-            this.value = value;
-        }
+    @Override
+    public void close() {
+        http.close();
     }
 }

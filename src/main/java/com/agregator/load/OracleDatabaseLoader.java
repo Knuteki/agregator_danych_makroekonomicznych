@@ -4,8 +4,12 @@ import com.agregator.model.AgregatedRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.math.BigDecimal;
 import java.sql.*;
 import java.util.List;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Warstwa Load – zapis danych do bazy Oracle SQL przez JDBC.
@@ -26,26 +30,60 @@ public class OracleDatabaseLoader {
 
     private static final Logger log = LoggerFactory.getLogger(OracleDatabaseLoader.class);
 
-    /**
-     * Oracle MERGE INTO – UPSERT w jednej instrukcji SQL.
-     * Parametry: 1-2 = klucz (rok, kraj) | 3-8 = dane UPDATE | 9-16 = dane INSERT
-     */
+    /** Kolumna: nazwa, typ CAST (tekst zawsze 4000 – krotszy CAST po cichu obcina) i odczyt z rekordu. */
+    private record Column(String name, String type, Function<AgregatedRecord, Object> value) {}
+
+    /** Klucz MERGE. */
+    private static final List<Column> KEYS = List.of(
+        new Column("ROK", "NUMBER", r -> BigDecimal.valueOf(r.getYear())),
+        new Column("KOD_KRAJU", "VARCHAR2(4000)", AgregatedRecord::getCountryCode));
+
+    /** Kolumny danych – jedyne miejsce, ktore trzeba zmienic, dodajac kolumne. */
+    private static final List<Column> DATA = List.of(
+        new Column("INFLACJA_PROC", "NUMBER", AgregatedRecord::getInflationRate),
+        new Column("BEZROBOCIE_PROC", "NUMBER", AgregatedRecord::getUnemploymentRate),
+        new Column("WZROST_PKB_PROC", "NUMBER", AgregatedRecord::getGdpGrowthRate),
+        new Column("BOX_OFFICE_USD", "NUMBER", AgregatedRecord::getTotalBoxOfficeUSD),
+        new Column("LICZBA_FILMOW", "NUMBER", r -> BigDecimal.valueOf(r.getMoviesCount() != null ? r.getMoviesCount() : 0)),
+        new Column("TOP_FILM", "VARCHAR2(4000)", AgregatedRecord::getTopMovieTitle),
+        new Column("TOP_FILM_PRZYCHOD_USD", "NUMBER", AgregatedRecord::getTopMovieRevenueUSD),
+        new Column("BEZROBOCIE_ZMIANA_PP", "NUMBER", AgregatedRecord::getUnemploymentChange),
+        new Column("PKB_OS_WZROST_PROC", "NUMBER", AgregatedRecord::getGdpPerCapitaGrowth),
+        new Column("KONSUMPCJA_OS_WZROST_PROC", "NUMBER", AgregatedRecord::getConsumptionPerCapitaGrowth),
+        new Column("LUDNOSC", "NUMBER", AgregatedRecord::getPopulation),
+        new Column("KULTURA_OS_EUR", "NUMBER", AgregatedRecord::getCulturePerCapitaEUR),
+        new Column("KULTURA_OS_EUR2020", "NUMBER", AgregatedRecord::getCultureRealPerCapitaEUR),
+        new Column("KULTURA_WZROST_PROC", "NUMBER", AgregatedRecord::getCultureRealGrowthPct),
+        new Column("KULTURA_UDZIAL_PROC", "NUMBER", AgregatedRecord::getCultureSharePct),
+        new Column("KULTURA_UDZIAL_ZMIANA_PP", "NUMBER", AgregatedRecord::getCultureShareChange),
+        new Column("BOX_OFFICE_USD2010", "NUMBER", AgregatedRecord::getBoxOfficeRealUSD),
+        new Column("BOX_OFFICE_WZROST_PROC", "NUMBER", AgregatedRecord::getBoxOfficeRealGrowthPct),
+        new Column("ROK_PANDEMII", "VARCHAR2(4000)", r -> yesNo(r.getPandemicYear())),
+        new Column("SPOWOLNIENIE", "VARCHAR2(4000)", r -> yesNo(r.getEconomicSlowdown())),
+        new Column("PODSTAWA_OCENY", "VARCHAR2(4000)", AgregatedRecord::getLipstickBasis),
+        new Column("EFEKT_SZMINKI", "VARCHAR2(4000)", r -> r.getLipstickEffect() != null ? r.getLipstickEffect().name() : null),
+        new Column("POLA_UZUPELNIONE", "VARCHAR2(4000)", r -> String.join("|", r.getImputedFields())));
+
+    private static final List<Column> ALL =
+            Stream.concat(KEYS.stream(), DATA.stream()).toList();
+
     private static final String MERGE_SQL =
-        "MERGE INTO EFEKT_SZMINKI_ANALIZA dst " +
-        "USING (SELECT ? AS rok, ? AS kod_kraju FROM dual) src " +
-        "ON (dst.ROK = src.rok AND dst.KOD_KRAJU = src.kod_kraju) " +
+        "MERGE INTO EFEKT_SZMINKI_ANALIZA dst USING (SELECT " +
+        join(ALL, c -> "CAST(? AS " + c.type() + ") AS " + c.name(), ", ") + " FROM dual) src ON (" +
+        join(KEYS, c -> "dst." + c.name() + " = src." + c.name(), " AND ") + ") " +
         "WHEN MATCHED THEN UPDATE SET " +
-        "  dst.INFLACJA_PROC    = ?, " +
-        "  dst.BEZROBOCIE_PROC  = ?, " +
-        "  dst.WZROST_PKB_PROC  = ?, " +
-        "  dst.BOX_OFFICE_USD   = ?, " +
-        "  dst.LICZBA_FILMOW    = ?, " +
-        "  dst.TOP_FILM         = ?, " +
-        "  dst.DATA_AKTUALIZACJI = SYSDATE " +
-        "WHEN NOT MATCHED THEN INSERT " +
-        "  (ROK, KOD_KRAJU, INFLACJA_PROC, BEZROBOCIE_PROC, WZROST_PKB_PROC, " +
-        "   BOX_OFFICE_USD, LICZBA_FILMOW, TOP_FILM, DATA_ZALADOWANIA) " +
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, SYSDATE)";
+        join(DATA, c -> "dst." + c.name() + " = src." + c.name(), ", ") +
+        ", dst.DATA_AKTUALIZACJI = SYSDATE " +
+        "WHEN NOT MATCHED THEN INSERT (" + join(ALL, Column::name, ", ") + ", DATA_ZALADOWANIA) " +
+        "VALUES (" + join(ALL, c -> "src." + c.name(), ", ") + ", SYSDATE)";
+
+    private static String join(List<Column> columns, Function<Column, String> f, String separator) {
+        return columns.stream().map(f).collect(Collectors.joining(separator));
+    }
+
+    private static String yesNo(Boolean value) {
+        return value == null ? null : value ? "TAK" : "NIE";
+    }
 
     private final String jdbcUrl;
     private final String username;
@@ -57,6 +95,7 @@ public class OracleDatabaseLoader {
         this.jdbcUrl   = jdbcUrl;
         this.username  = username;
         this.password  = password;
+        if (batchSize < 1) throw new IllegalArgumentException("batchSize musi byc >= 1");
         this.batchSize = batchSize;
     }
 
@@ -74,34 +113,16 @@ public class OracleDatabaseLoader {
 
         int totalAffected = 0;
 
-        try (Connection conn = DriverManager.getConnection(jdbcUrl, username, password);
-             PreparedStatement ps = conn.prepareStatement(MERGE_SQL)) {
-
+        try (Connection conn = DriverManager.getConnection(jdbcUrl, username, password)) {
             conn.setAutoCommit(false);  // transakcja manualna
-
-            for (int i = 0; i < records.size(); i++) {
-                AgregatedRecord r = records.get(i);
-                bindParameters(ps, r);
-                ps.addBatch();
-
-                // Wykonaj batch co batchSize rekordow
-                if ((i + 1) % batchSize == 0) {
-                    int[] counts = ps.executeBatch();
-                    int batchAffected = sumCounts(counts);
-                    totalAffected += batchAffected;
-                    log.debug("[DB] Batch {}/{} wykonany ({} wierszy)",
-                            (i + 1) / batchSize,
-                            (int) Math.ceil((double) records.size() / batchSize),
-                            batchAffected);
-                }
+            try {
+                totalAffected = upsertAll(conn, records);
+                conn.commit();
+            } catch (SQLException | RuntimeException e) {
+                conn.rollback(); // Oracle przy close() zatwierdza otwarta transakcje!
+                throw e;
             }
-
-            // Wykonaj pozostale rekordy (ostatni niekompletny batch)
-            int[] remaining = ps.executeBatch();
-            totalAffected += sumCounts(remaining);
-
-            conn.commit();
-            log.info("[DB] Zapis zakonczone. Lacznie {} wierszy UPSERT.", totalAffected);
+            log.info("[DB] Zapis zakonczony. Lacznie {} wierszy UPSERT.", totalAffected);
 
         } catch (SQLException e) {
             log.error("[DB] Blad JDBC: SQLState={}, kod={}, msg={}",
@@ -116,32 +137,32 @@ public class OracleDatabaseLoader {
     // Metody pomocnicze – prywatne
     // ----------------------------------------------------------------
 
-    /**
-     * Wiaze parametry PreparedStatement dla jednego rekordu.
-     * Kolejnosc musi odpowiadac MERGE_SQL powyzej.
-     */
+    private int upsertAll(Connection conn, List<AgregatedRecord> records) throws SQLException {
+        int affected = 0;
+        try (PreparedStatement ps = conn.prepareStatement(MERGE_SQL)) {
+            for (int i = 0; i < records.size(); i++) {
+                bindParameters(ps, records.get(i));
+                ps.addBatch();
+                // Wykonaj pelna paczke albo ostatnia, niekompletna
+                if ((i + 1) % batchSize == 0 || i == records.size() - 1) {
+                    affected += sumCounts(ps.executeBatch());
+                    log.debug("[DB] Wykonano {}/{} rekordow", i + 1, records.size());
+                }
+            }
+        }
+        return affected;
+    }
+
     private void bindParameters(PreparedStatement ps, AgregatedRecord r) throws SQLException {
-        // --- Klucz USING (1-2) ---
-        ps.setInt(1, r.getYear());
-        ps.setString(2, r.getCountryCode());
-
-        // --- WHEN MATCHED UPDATE (3-8) ---
-        ps.setBigDecimal(3, r.getInflationRate());
-        ps.setBigDecimal(4, r.getUnemploymentRate());
-        ps.setBigDecimal(5, r.getGdpGrowthRate());
-        ps.setBigDecimal(6, r.getTotalBoxOfficeUSD());
-        ps.setInt(7, r.getMoviesCount() != null ? r.getMoviesCount() : 0);
-        ps.setString(8, r.getTopMovieTitle());
-
-        // --- WHEN NOT MATCHED INSERT (9-16) ---
-        ps.setInt(9,  r.getYear());
-        ps.setString(10, r.getCountryCode());
-        ps.setBigDecimal(11, r.getInflationRate());
-        ps.setBigDecimal(12, r.getUnemploymentRate());
-        ps.setBigDecimal(13, r.getGdpGrowthRate());
-        ps.setBigDecimal(14, r.getTotalBoxOfficeUSD());
-        ps.setInt(15, r.getMoviesCount() != null ? r.getMoviesCount() : 0);
-        ps.setString(16, r.getTopMovieTitle());
+        for (int i = 0; i < ALL.size(); i++) {
+            Column column = ALL.get(i);
+            Object value = column.value().apply(r);
+            if ("NUMBER".equals(column.type())) {
+                ps.setBigDecimal(i + 1, (BigDecimal) value);
+            } else {
+                ps.setString(i + 1, (String) value);
+            }
+        }
     }
 
     /**

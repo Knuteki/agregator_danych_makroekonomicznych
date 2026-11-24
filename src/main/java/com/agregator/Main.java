@@ -1,22 +1,32 @@
 package com.agregator;
 
+import com.agregator.extract.EurostatClient;
 import com.agregator.extract.TmdbClient;
 import com.agregator.extract.WorldBankClient;
 import com.agregator.load.CsvExporter;
+import com.agregator.load.CsvFormat;
 import com.agregator.load.OracleDatabaseLoader;
 import com.agregator.model.AgregatedRecord;
+import com.agregator.model.CultureSpending;
 import com.agregator.model.MacroIndicator;
 import com.agregator.model.MovieData;
 import com.agregator.transform.DataCleaner;
 import com.agregator.transform.DataMerger;
+import com.agregator.transform.LipstickAnalyzer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.time.Year;
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.stream.IntStream;
 
 /**
@@ -24,11 +34,12 @@ import java.util.stream.IntStream;
  *
  * Uzycie z wiersza polecen:
  *   java -jar agregator-makro-filmowy-1.0-SNAPSHOT.jar [--start-year RRRR] [--end-year RRRR]
+ *                                                 [--countries PL,DE,US]
  *
  * Przyklad:
  *   java -jar agregator.jar --start-year 2010 --end-year 2024
  *
- * Bez argumentow pobiera dane za ostatnie 15 lat.
+ * Bez argumentow pobiera dane od 2000 do poprzedniego roku.
  *
  * Konfiguracja: src/main/resources/config.properties
  *
@@ -38,33 +49,56 @@ public class Main {
 
     private static final Logger log = LoggerFactory.getLogger(Main.class);
 
-    /** Domyslna liczba lat wstecz jesli nie podano argumentow CLI */
-    private static final int DEFAULT_YEARS_BACK = 15;
+    /** Domyslny poczatek zakresu – obejmuje kryzys 2008–2009 */
+    private static final int DEFAULT_START_YEAR = 2000;
+
+    /** Kraje uzywane, gdy brak ich w CLI i w config.properties */
+    private static final String DEFAULT_COUNTRIES = "PL,DE,FR,GB,US,WLD";
 
     public static void main(String[] args) {
+        int exitCode;
+        try {
+            exitCode = run(args);
+        } catch (IllegalArgumentException e) {
+            log.error("Nieprawidlowe parametry: {}", e.getMessage());
+            log.error("Uzycie: [--start-year RRRR] [--end-year RRRR] [--countries PL,DE,US]");
+            exitCode = 2;
+        }
+        if (exitCode != 0) System.exit(exitCode);
+    }
+
+    private static int run(String[] args) {
         printBanner();
 
         // ============================================================
-        // 1. Parsowanie argumentow CLI
+        // 1. Konfiguracja + argumenty CLI (CLI ma pierwszenstwo)
         // ============================================================
-        int[] yearRange = parseYearArgs(args);
-        int startYear   = yearRange[0];
-        int endYear     = yearRange[1];
-        log.info("Zakres danych: {} – {}", startYear, endYear);
+        Properties cfg     = loadConfig();
+        CliArgs cli        = CliArgs.parse(args, Year.now().getValue(), DEFAULT_START_YEAR);
+        int startYear      = cli.startYear();
+        int endYear        = cli.endYear();
 
-        // ============================================================
-        // 2. Wczytanie konfiguracji z config.properties
-        // ============================================================
-        Properties cfg         = loadConfig();
-        String tmdbApiKey      = cfg.getProperty("tmdb.api.key",           "WSTAW_KLUCZ_TMDB_TUTAJ");
-        String oracleUrl       = cfg.getProperty("oracle.jdbc.url",        "jdbc:oracle:thin:@localhost:1521:XE");
-        String oracleUser      = cfg.getProperty("oracle.username",        "system");
-        String oraclePass      = cfg.getProperty("oracle.password",        "oracle");
-        String csvPath         = cfg.getProperty("output.csv.path",        "efekt_szminki_output.csv");
-        boolean skipDb         = Boolean.parseBoolean(cfg.getProperty("skip.database", "true"));
-        int batchSize          = Integer.parseInt(cfg.getProperty("db.batch.size",     "50"));
-        int topNMovies         = Integer.parseInt(cfg.getProperty("tmdb.top.n.movies", "10"));
-        String countryCode     = cfg.getProperty("worldbank.country.code", "PL");
+        // Sekrety mozna podac zmiennymi srodowiskowymi zamiast w pliku
+        String tmdbApiKey  = secret(cfg, "TMDB_API_KEY",    "tmdb.api.key",    "");
+        String oraclePass  = secret(cfg, "ORACLE_PASSWORD", "oracle.password", "oracle");
+        String oracleUrl   = cfg.getProperty("oracle.jdbc.url", "jdbc:oracle:thin:@localhost:1521:XE");
+        String oracleUser  = cfg.getProperty("oracle.username", "system");
+        String csvPath     = cfg.getProperty("output.csv.path", "efekt_szminki_output.csv").trim();
+        CsvFormat csvFormat = CsvFormat.parse(cfg.getProperty("csv.format", "standard"));
+        boolean skipDb     = Boolean.parseBoolean(cfg.getProperty("skip.database", "true").trim());
+        int batchSize      = positiveInt(cfg, "db.batch.size",     50);
+        int topNMovies     = positiveInt(cfg, "tmdb.top.n.movies", 10);
+
+        // worldbank.country.code (l. poj.) – zgodnosc ze starszymi plikami konfiguracji
+        String countries = cli.countries() != null ? cli.countries()
+                : cfg.getProperty("worldbank.country.codes",
+                  cfg.getProperty("worldbank.country.code", DEFAULT_COUNTRIES));
+        List<String> countryCodes = CliArgs.parseCountries(countries);
+
+        if (tmdbApiKey.isBlank() || tmdbApiKey.contains("TUTAJ")) {
+            throw new IllegalArgumentException("brak klucza TMDB (tmdb.api.key lub TMDB_API_KEY)");
+        }
+        log.info("Zakres danych: {} – {}, kraje: {}", startYear, endYear, countryCodes);
 
         // ============================================================
         // STAGE 1/3 – EXTRACT: pobieranie danych rownolegly
@@ -73,23 +107,46 @@ public class Main {
         log.info("║  STAGE 1/3 – EXTRACT                 ║");
         log.info("╚══════════════════════════════════════╝");
 
-        int yearsSpan = endYear - startYear + 2; // +2 bufor dla API World Bank
-        WorldBankClient worldBankClient = new WorldBankClient(countryCode, yearsSpan);
-        TmdbClient tmdbClient           = new TmdbClient(tmdbApiKey, topNMovies);
-
-        List<Integer> years = IntStream.rangeClosed(startYear, endYear)
+        // Rok poprzedzajacy zakres jest potrzebny do zmian rok do roku
+        int fetchStart = startYear - 1;
+        List<Integer> years = IntStream.rangeClosed(fetchStart, endYear)
                 .boxed()
                 .toList();
 
-        // Uruchamiamy oba zapytania ROWNOCZEGLNIE (nie czekamy na pierwsze)
-        CompletableFuture<List<MacroIndicator>> macroFuture  =
-                worldBankClient.fetchAllIndicatorsAsync();
-        CompletableFuture<List<MovieData>>      moviesFuture =
-                tmdbClient.fetchMoviesForYearsAsync(years);
+        List<MacroIndicator> rawMacro;
+        List<MovieData>      rawMovies;
+        List<CultureSpending> culture;
+        Map<Integer, BigDecimal> usCpi;
 
-        // Czekamy na oba rezultaty
-        List<MacroIndicator> rawMacro  = macroFuture.join();
-        List<MovieData>      rawMovies = moviesFuture.join();
+        try (WorldBankClient worldBankClient = new WorldBankClient(countryCodes, fetchStart, endYear);
+             EurostatClient eurostatClient   = new EurostatClient();
+             TmdbClient tmdbClient           = new TmdbClient(tmdbApiKey, topNMovies)) {
+
+            // Uruchamiamy zapytania ROWNOCZESNIE; Eurostat potrzebuje kodow ISO2 z World Bank
+            CompletableFuture<List<MacroIndicator>> macroFuture =
+                    worldBankClient.fetchAllIndicatorsAsync();
+            CompletableFuture<List<MovieData>> moviesFuture =
+                    tmdbClient.fetchMoviesForYearsAsync(years);
+
+            CompletableFuture<Map<Integer, BigDecimal>> cpiFuture = worldBankClient.fetchUsCpiAsync();
+            CompletableFuture<List<CultureSpending>> cultureFuture = macroFuture.thenCompose(macro ->
+                    eurostatClient.fetchAsync(
+                            macro.stream().map(MacroIndicator::getCountryCode).distinct().toList(),
+                            fetchStart, endYear));
+
+            rawMacro  = macroFuture.join();
+            culture   = cultureFuture.join();
+            usCpi     = cpiFuture.join();
+            rawMovies = moviesFuture.join();
+        } catch (CompletionException e) {
+            // Lepiej nie zapisac nic niz nadpisac dobre dane niekompletnymi
+            String message = e.getCause() != null ? e.getCause().getMessage() : e.getMessage();
+            log.error("[EXTRACT] Nieudane: {}. Wyniki NIE zostaly zapisane.", message);
+            if (String.valueOf(message).contains("HTTP 401")) {
+                log.error("[EXTRACT] HTTP 401 – nieprawidlowy klucz API TMDB.");
+            }
+            return 1;
+        }
 
         log.info("[EXTRACT] Pobrano {} rekordow makro i {} filmow",
                 rawMacro.size(), rawMovies.size());
@@ -105,21 +162,17 @@ public class Main {
         List<MacroIndicator> cleanMacro  = cleaner.cleanMacroIndicators(rawMacro);
         List<MovieData>      cleanMovies = cleaner.cleanMovies(rawMovies);
 
-        // Filtrujemy makro tylko do zadanego zakresu lat
-        List<MacroIndicator> filteredMacro = cleanMacro.stream()
-                .filter(m -> m.getYear() != null
-                          && m.getYear() >= startYear
-                          && m.getYear() <= endYear)
-                .toList();
-
         DataMerger merger               = new DataMerger();
-        List<AgregatedRecord> merged    = merger.merge(filteredMacro, cleanMovies);
+        List<AgregatedRecord> all       = merger.merge(cleanMacro, cleanMovies);
+        new LipstickAnalyzer().analyze(all, culture, usCpi);
+        List<AgregatedRecord> merged    = all.stream()
+                .filter(r -> r.getYear() >= startYear) // bez roku pomocniczego
+                .toList();
         log.info("[TRANSFORM] Scalono {} rekordow AgregatedRecord", merged.size());
 
         if (merged.isEmpty()) {
-            log.warn("Brak danych do zapisu. Sprawdz klucz API TMDB w config.properties.");
-            log.warn("Jesli klucz jest wpisany poprawnie, sprobuj --start-year 2010 --end-year 2020");
-            return;
+            log.warn("Brak danych do zapisu. Sprawdz kody krajow {} i zakres lat.", countryCodes);
+            return 1;
         }
 
         // ============================================================
@@ -128,6 +181,8 @@ public class Main {
         log.info("╔══════════════════════════════════════╗");
         log.info("║  STAGE 3/3 – LOAD                    ║");
         log.info("╚══════════════════════════════════════╝");
+
+        boolean failed = false;
 
         // 3a. Zapis do Oracle (mozna pomijac przez skip.database=true)
         if (!skipDb) {
@@ -138,6 +193,7 @@ public class Main {
                 log.info("[LOAD] Zapisano {} wierszy do Oracle DB", saved);
             } catch (RuntimeException e) {
                 log.error("[LOAD] Oracle nieudane: {}. Kontynuuje eksport CSV.", e.getMessage());
+                failed = true;
             }
         } else {
             log.info("[LOAD] Pominieto Oracle (skip.database=true w config.properties)");
@@ -145,56 +201,40 @@ public class Main {
 
         // 3b. Eksport do pliku CSV (zawsze wykonywany)
         try {
-            CsvExporter csvExporter = new CsvExporter(csvPath);
+            CsvExporter csvExporter = new CsvExporter(csvPath, csvFormat, topNMovies);
             csvExporter.exportToCsv(merged);
             log.info("[LOAD] Plik CSV wygenerowany: {}", csvPath);
         } catch (IOException e) {
             log.error("[LOAD] Blad eksportu CSV: {}", e.getMessage());
+            failed = true;
         }
 
+        if (failed) {
+            log.error("Pipeline zakonczony z bledami zapisu (patrz wyzej).");
+            return 1;
+        }
         printSummary(merged, csvPath);
+        return 0;
     }
 
     // ================================================================
     // Metody pomocnicze – prywatne
     // ================================================================
 
-    /**
-     * Parsuje argumenty CLI: --start-year RRRR --end-year RRRR
-     *
-     * @param args tablica argumentow z main()
-     * @return int[]{startYear, endYear}
-     */
-    private static int[] parseYearArgs(String[] args) {
-        int currentYear = java.time.Year.now().getValue();
-        int startYear   = currentYear - DEFAULT_YEARS_BACK;
-        int endYear     = currentYear - 1; // dane za poprzedni rok sa zwykle kompletne
+    private static String secret(Properties cfg, String env, String key, String fallback) {
+        String value = System.getenv(env);
+        return value != null && !value.isBlank() ? value.trim() : cfg.getProperty(key, fallback).trim();
+    }
 
-        for (int i = 0; i < args.length - 1; i++) {
-            if ("--start-year".equals(args[i])) {
-                try { startYear = Integer.parseInt(args[i + 1]); }
-                catch (NumberFormatException e) {
-                    log.warn("Nieprawidlowa wartosc --start-year: {}", args[i + 1]);
-                }
-            } else if ("--end-year".equals(args[i])) {
-                try { endYear = Integer.parseInt(args[i + 1]); }
-                catch (NumberFormatException e) {
-                    log.warn("Nieprawidlowa wartosc --end-year: {}", args[i + 1]);
-                }
-            }
+    private static int positiveInt(Properties cfg, String key, int fallback) {
+        String value = cfg.getProperty(key, String.valueOf(fallback)).trim();
+        try {
+            int n = Integer.parseInt(value);
+            if (n > 0) return n;
+        } catch (NumberFormatException ignored) {
+            // wspolny komunikat ponizej
         }
-
-        // Ochrona przed bledem zakresu
-        if (startYear > endYear) {
-            log.warn("start-year ({}) > end-year ({}) – zamieniam wartosci", startYear, endYear);
-            int tmp = startYear; startYear = endYear; endYear = tmp;
-        }
-        if (endYear > currentYear) {
-            log.warn("end-year ({}) jest w przyszlosci – przycinam do {}", endYear, currentYear - 1);
-            endYear = currentYear - 1;
-        }
-
-        return new int[]{startYear, endYear};
+        throw new IllegalArgumentException(key + " musi byc liczba > 0, jest: " + value);
     }
 
     /**
@@ -209,7 +249,7 @@ public class Main {
                 log.warn("Nie znaleziono config.properties na classpath – uzywam wartosci domyslnych");
                 return props;
             }
-            props.load(is);
+            props.load(new InputStreamReader(is, StandardCharsets.UTF_8));
             log.info("Konfiguracja wczytana z config.properties");
         } catch (IOException e) {
             log.error("Blad wczytywania config.properties: {}", e.getMessage());
@@ -227,12 +267,16 @@ public class Main {
     private static void printSummary(List<AgregatedRecord> merged, String csvPath) {
         log.info("╔══════════════════════════════════════════╗");
         log.info("║   Pipeline zakonczony pomyslnie!         ║");
-        log.info("║   Rekordy: {:>5}  |  Plik: {}",
-                merged.size(), csvPath);
+        log.info("║   Rekordy: {}  |  Plik: {}", merged.size(), csvPath);
         log.info("╚══════════════════════════════════════════╝");
 
-        // Podglad kilku rekordow w logach
-        log.info("Podglad pierwszych 3 rekordow:");
-        merged.stream().limit(3).forEach(r -> log.info("  {}", r));
+        log.info("Efekt szminki – lata spowolnienia z ocena:");
+        merged.stream()
+                .filter(r -> switch (r.getLipstickEffect()) {
+                    case TAK, CZESCIOWY, NIE -> true;
+                    default -> false;
+                })
+                .forEach(r -> log.info("  {} {}: {} (podstawa: {})", r.getYear(),
+                        r.getCountryCode(), r.getLipstickEffect(), r.getLipstickBasis()));
     }
 }
