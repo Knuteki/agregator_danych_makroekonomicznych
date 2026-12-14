@@ -1,7 +1,7 @@
 package com.agregator.load;
 
-import com.agregator.analysis.AiAnalysis;
 import com.agregator.model.AgregatedRecord;
+import com.agregator.model.SpendingCategory;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -19,7 +19,7 @@ import java.util.List;
 
 /**
  * Generuje samodzielny dashboard HTML (jeden plik, bez bibliotek z internetu)
- * z wykresami wszystkich wskaznikow i – jesli jest – raportem AI.
+ * z wykresami wszystkich wskaznikow.
  *
  * Szablon: src/main/resources/dashboard/template.html; dane trafiaja do niego
  * jako JSON w miejsce znacznika __DATA__.
@@ -31,18 +31,13 @@ public class DashboardGenerator {
 
     private final ObjectMapper mapper = new ObjectMapper();
 
-    /**
-     * @param ai      raport AI albo null
-     * @param aiError powod braku raportu (wyswietlany w dashboardzie) albo null
-     */
-    public void generate(Path output, List<AgregatedRecord> records, AiAnalysis ai, String aiError)
-            throws IOException {
+    public void generate(Path output, List<AgregatedRecord> records) throws IOException {
         String template;
         try (InputStream in = DashboardGenerator.class.getResourceAsStream(TEMPLATE)) {
             if (in == null) throw new IOException("Brak szablonu " + TEMPLATE + " na classpath");
             template = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
-        String html = template.replace(PLACEHOLDER, toJson(records, ai, aiError));
+        String html = template.replace(PLACEHOLDER, toJson(records));
 
         Path abs = output.toAbsolutePath();
         if (abs.getParent() != null) Files.createDirectories(abs.getParent());
@@ -51,7 +46,7 @@ public class DashboardGenerator {
         Files.move(tmp, abs, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }
 
-    String toJson(List<AgregatedRecord> records, AiAnalysis ai, String aiError) throws IOException {
+    String toJson(List<AgregatedRecord> records) throws IOException {
         ObjectNode root = mapper.createObjectNode();
         root.put("generatedAt", LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS).toString());
         ArrayNode rows = root.putArray("records");
@@ -72,6 +67,20 @@ public class DashboardGenerator {
             num(n, "boxOfficeReal", r.getBoxOfficeRealUSD());
             num(n, "boxOfficeGrowth", r.getBoxOfficeRealGrowthPct());
             num(n, "topMovieRevenue", r.getTopMovieRevenueUSD());
+            num(n, "assessedGrowth", r.getAssessedGrowthPct());
+            num(n, "usualGrowth", r.getUsualGrowthPct());
+            num(n, "excessGrowth", r.getExcessGrowthPp());
+            num(n, "relativeExcess", r.getRelativeExcessPp());
+            num(n, "smallExcess", r.getSmallPleasuresExcessPp());
+            num(n, "bigExcess", r.getBigPurchasesExcessPp());
+            ObjectNode growth = n.putObject("categoryGrowth");
+            ObjectNode excess = n.putObject("categoryExcess");
+            for (SpendingCategory category : SpendingCategory.values()) {
+                num(growth, category.key(), r.getCategoryGrowth().get(category));
+                num(excess, category.key(), r.getCategoryExcess().get(category));
+            }
+            n.put("eventType", r.getEventType() != null ? r.getEventType().name() : null);
+            n.put("eventName", r.getEventName());
             n.put("topMovie", r.getTopMovieTitle());
             n.put("pandemic", Boolean.TRUE.equals(r.getPandemicYear()));
             n.put("slowdown", Boolean.TRUE.equals(r.getEconomicSlowdown()));
@@ -80,18 +89,6 @@ public class DashboardGenerator {
             ArrayNode imp = n.putArray("imputed");
             if (r.getImputedFields() != null) r.getImputedFields().forEach(imp::add);
         }
-        if (ai != null) {
-            ObjectNode a = root.putObject("ai");
-            a.set("report", mapper.valueToTree(ai.report()));
-            a.put("model", ai.model());
-            a.put("createdAt", String.valueOf(ai.createdAt()));
-            a.put("inputTokens", ai.inputTokens());
-            a.put("outputTokens", ai.outputTokens());
-        } else {
-            root.putNull("ai");
-        }
-        if (aiError != null) root.put("aiError", aiError);
-
         return mapper.writeValueAsString(root)
                 .replace("</", "<\\/")
                 .replace("<!--", "\\u003c!--")

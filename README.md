@@ -10,6 +10,9 @@
 W okresach spowolnienia gospodarczego konsumenci rezygnują z dużych zakupów,
 ale częściej sięgają po drobne przyjemności (kino, kosmetyki).
 
+Program sprawdza to, porównując wzrost wydatków w latach spowolnienia ze **zwykłym tempem**
+tego samego kraju (mediana z lat bez spowolnienia i pandemii).
+
 Aplikacja umożliwia analizę korelacji między:
 
 | Dane makroekonomiczne | Dane box-office |
@@ -18,7 +21,7 @@ Aplikacja umożliwia analizę korelacji między:
 | Stopa bezrobocia (%) | Tytuł #1 hit kinowy roku |
 | Realny wzrost PKB (%) | Liczba uwzględnionych filmów |
 
-**Źródła danych:** [World Bank Open Data API](https://datahelpdesk.worldbank.org/) + [TMDB API](https://developer.themoviedb.org/docs)
+**Źródła danych:** [World Bank Open Data API](https://datahelpdesk.worldbank.org/) + [TMDB API](https://developer.themoviedb.org/docs) + [Eurostat](https://ec.europa.eu/eurostat/web/main/data/database) (wydatki gospodarstw)
 
 ---
 
@@ -47,9 +50,7 @@ flowchart TD
     subgraph L ["LOAD"]
         DB[("Oracle SQL\nEFEKT_SZMINKI_ANALIZA\nBatch MERGE INTO")]
         CSV[("efekt_szminki_output.csv\nOpenCSV")]
-        AI["AiAnalyst\nClaude (Anthropic API)"]
-        DASH[("dashboard_efekt_szminki.html\nwykresy + raport AI")]
-        AI --> DASH
+        DASH[("dashboard_efekt_szminki.html\nwykresy + tabela")]
     end
 ```
 
@@ -64,16 +65,13 @@ src/main/java/com/agregator/
 ├── extract/
 │   ├── ApiHttpClient.java         # Wspólny HTTP: limit równoległości + ponawianie (429/5xx)
 │   ├── WorldBankClient.java       # HTTP → World Bank API (inflacja, bezrobocie, PKB)
-│   ├── EurostatClient.java        # Krajowe wydatki na usługi kulturalne (CP096)
+│   ├── EurostatClient.java        # Wydatki krajowe: kultura, auta, wycieczki, kosmetyki, gastronomia
 │   └── TmdbClient.java            # HTTP → TMDB API (box-office filmowy)
 ├── transform/
 │   ├── DataCleaner.java           # Deduplication, imputation, outlier removal
 │   ├── LipstickAnalyzer.java      # Wskaźniki i ocena efektu szminki
+│   ├── EventCatalog.java          # Lista wojen i kryzysów z events.csv
 │   └── DataMerger.java            # Merge makro + filmy wg klucza roku
-├── analysis/
-│   ├── AiAnalyst.java             # Analiza danych przez Claude (Anthropic Java SDK)
-│   ├── AiReport.java              # Struktura raportu AI (werdykt, wnioski, lata)
-│   └── AiAnalysis.java            # Raport + model + zużyte tokeny
 ├── load/
 │   ├── OracleDatabaseLoader.java  # JDBC Batch UPSERT (MERGE INTO Oracle)
 │   ├── CsvExporter.java           # Eksport do .csv (OpenCSV)
@@ -81,20 +79,25 @@ src/main/java/com/agregator/
 └── model/
     ├── MacroIndicator.java        # POJO: dane makroekonomiczne
     ├── MovieData.java             # POJO: dane filmowe z TMDB
+    ├── HouseholdSpending.java     # Wydatki gospodarstw z Eurostatu
+    ├── SpendingCategory.java      # Kategorie porównywane z kulturą
+    ├── LipstickEffect.java        # Możliwe oceny
+    ├── EconomicEvent.java         # Wydarzenie i jego rodzaj (EventType.java)
     └── AgregatedRecord.java       # POJO: zunifikowany rekord wyjściowy
 
 src/test/java/com/agregator/
 ├── CliArgsTest.java               # argumenty CLI
 ├── extract/ApiClientsTest.java    # klienci API na lokalnym serwerze HTTP
-├── analysis/AiAnalystTest.java    # klient AI na lokalnym serwerze HTTP (bez klucza)
-├── load/DashboardGeneratorTest.java # dashboard: dane, escapowanie, brak AI
+├── load/DashboardGeneratorTest.java # dashboard: dane i escapowanie
 ├── load/CsvExporterTest.java      # format CSV
 └── transform/
     ├── DataCleanerTest.java       # czyszczenie danych
+    ├── LipstickAnalyzerTest.java  # reguły oceny efektu szminki
     └── DataMergerTest.java        # scalanie danych
 
 src/main/resources/
 ├── config.properties              # Konfiguracja (klucz API, URL Oracle, ścieżki)
+├── events.csv                     # Wojny i kryzysy (lata, rodzaj, kraje)
 ├── dashboard/template.html        # Szablon dashboardu (dane wstrzykiwane jako JSON)
 └── logback.xml                    # Logowanie (konsola + plik rotacyjny 10MB/30dni)
 
@@ -136,7 +139,7 @@ Zamiast w pliku klucz można podać w zmiennej środowiskowej `TMDB_API_KEY`
 ### Kraje
 
 ```properties
-worldbank.country.codes=PL,DE,FR,GB,US,WLD
+worldbank.country.codes=AT,BE,BG,CY,CZ,DE,DK,EE,ES,FI,FR,GR,HR,HU,IE,IT,LT,LU,LV,MT,NL,PL,PT,RO,SE,SI,SK,GB,US,WLD
 ```
 
 Wynik zawiera jeden wiersz na rok i kraj. Wskaźniki makro są osobne dla każdego kraju,
@@ -156,45 +159,26 @@ Jeśli masz Oracle, uruchom schemat:
 sqlplus system/oracle@localhost:1521:XE @sql/schema.sql
 ```
 
-Jeśli tabela już istnieje, zamiast tego uruchom raz kolejno `sql/migration_01_top_film_przychod.sql` i `sql/migration_02_efekt_szminki.sql`.
+Jeśli tabela już istnieje, zamiast tego uruchom raz kolejno `sql/migration_01_top_film_przychod.sql`, `sql/migration_02_efekt_szminki.sql`, `sql/migration_03_trend.sql` i `sql/migration_04_wydarzenia.sql`.
 
 ---
 
-### 3. Analiza AI i dashboard *(opcjonalne AI)*
+### 3. Dashboard
 
-Po zapisie CSV program wysyła tabelę z wynikami do modelu **Claude** (`claude-opus-5-5`)
-i dostaje raport: ogólny werdykt, wnioski dla każdego kraju, kluczowe lata,
-ograniczenia danych i propozycje dalszej analizy. Następnie generuje
-**dashboard HTML** (`dashboard_efekt_szminki.html`) – jeden plik, który otwierasz
-w przeglądarce, bez internetu:
+Po zapisie CSV program generuje **dashboard HTML** (`dashboard_efekt_szminki.html`) – jeden plik,
+który otwierasz w przeglądarce, bez internetu:
 
-- werdykt AI i podsumowanie,
 - kafelki z liczbą lat z efektem TAK / CZĘŚCIOWY / NIE,
 - mapa „kraj × rok” z oceną reguł (najedź, aby zobaczyć liczby),
-- wykresy dla wybranego kraju: wydatki na kulturę vs konsumpcja, PKB na osobę,
+- tabela lat spowolnienia według wojen i kryzysów,
+- małe przyjemności vs duże zakupy w latach spowolnienia (wybrany kraj i wszystkie),
+- wykresy dla wybranego kraju: odchylenia od zwykłego tempa, wydatki na kulturę vs konsumpcja, PKB na osobę,
   bezrobocie, światowy box office (lata spowolnienia i pandemii zaznaczone pasami),
-- wnioski AI w szczegółach i tabela z danymi.
-
-Klucz API podajesz **tylko** jako zmienną środowiskową (nigdy w `config.properties`):
-
-```bash
-export ANTHROPIC_API_KEY=...   # albo: ant auth login
-```
-
-W IntelliJ: *Run → Edit Configurations → Environment variables* →
-`ANTHROPIC_API_KEY=...` (opcja „Store as project file” odznaczona).
-Bez klucza program działa normalnie – dashboard powstaje bez sekcji AI.
+- tabela z danymi.
 
 ```properties
-ai.enabled=true              # false = pomiń AI
-ai.model=claude-opus-5-5
-ai.effort=high               # low | medium | high | xhigh | max
-dashboard.path=dashboard_efekt_szminki.html
+dashboard.path=dashboard_efekt_szminki.html   # pusta wartość = nie generuj
 ```
-
-Jedno uruchomienie analizy to szacunkowo 10–20 tys. tokenów wejścia i kilka–kilkanaście tysięcy wyjścia
-(przy cenniku Opus 5.5: 4 $ / 20 $ za mln tokenów – zwykle poniżej 0,50 $; dokładne zużycie widać w dashboardzie). AI może się mylić:
-interpretuje liczby z tabeli, które zawsze możesz sprawdzić w CSV i na wykresach.
 
 ---
 
@@ -204,7 +188,7 @@ interpretuje liczby z tabeli, które zawsze możesz sprawdzić w CSV i na wykres
 # Zbuduj projekt (kompilacja + testy + fat-JAR)
 mvn clean package
 
-# Uruchom – domyślny zakres (od 2000 do poprzedniego roku)
+# Uruchom – domyślny zakres (od 1995 do poprzedniego roku)
 java -jar target/agregator-makro-filmowy-1.0-SNAPSHOT.jar
 
 # Uruchom z własnym zakresem lat
@@ -255,9 +239,28 @@ year;country_code;inflation_rate_pct;unemployment_rate_pct;gdp_growth_rate_pct;t
 | `pandemic_year` | TAK dla 2020–2022 (2022 = odbicie po lockdownach) |
 | `economic_slowdown` | konsumpcja lub PKB na osobę < 0, albo bezrobocie ≥ +0,5 pkt proc. |
 | `lipstick_basis` | `KULTURA_KRAJ` albo `BOX_OFFICE_SWIAT` (tylko WLD) |
-| `lipstick_effect` | `TAK`, `CZESCIOWY` (wydatki nie wzrosły, ale zyskały względem konsumpcji), `NIE`, `BRAK_SPOWOLNIENIA`, `BRAK_DANYCH`, `PANDEMIA` |
+| `lipstick_effect` | `TAK`, `CZESCIOWY`, `NIE`, `BRAK_SPOWOLNIENIA`, `BRAK_DANYCH`, `PANDEMIA`, `WOJNA` (reguła poniżej) |
+| `event_type`, `event_name` | wojna lub kryzys w danym roku (z `events.csv`) |
+| `assessed_growth_pct`, `usual_growth_pct` | oceniany wzrost wydatków na osobę i zwykłe tempo w tym kraju |
+| `excess_growth_pp` | różnica: oceniany wzrost minus zwykłe tempo |
+| `relative_excess_pp` | o ile przewaga nad wzrostem całej konsumpcji była większa niż zwykle |
+| `small_pleasures_excess_pp` | średnie odchylenie: kultura, kosmetyki i higiena (CP131), gastronomia (CP111) |
+| `big_purchases_excess_pp` | średnie odchylenie: samochody (CP071), wycieczki zorganizowane (CP098) |
+| `cars_growth_pct`, `holidays_growth_pct`, `personal_care_growth_pct`, `restaurants_growth_pct` | realna zmiana r/r na osobę |
 | `imputed_fields` | pola uzupełnione średnią |
 
+**Reguła oceny** (tylko lata spowolnienia):
+
+- `TAK` – wydatki na kulturę (dla WLD: box office) realnie wzrosły **i** rosły szybciej niż zwykle,
+- `CZESCIOWY` – nie spełniono `TAK`, ale na tle całej konsumpcji było lepiej niż zwykle,
+- `NIE` – w pozostałych przypadkach,
+- `BRAK_DANYCH` – m.in. gdy kraj ma mniej niż 5 lat zwykłych z danymi.
+
+**Wojny i kryzysy** są wpisane w `src/main/resources/events.csv` (daty przybliżone, można je edytować;
+po zmianie trzeba przebudować JAR). `WOJNA_W_KRAJU` wyłącza rok z oceny i ze zwykłego tempa,
+pozostałe rodzaje tylko oznaczają lata.
+
+Duże zakupy łatwiej odłożyć niż drobne, więc to, że spadają mocniej, samo nie dowodzi efektu szminki.
 Ocena pokazuje współwystępowanie, nie przyczynę. CP096 obejmuje nie tylko kina, ale też m.in. teatry, koncerty i muzea.
 
 - `csv.format=pl` – średnik i przecinek dziesiętny; `csv.format=standard` – przecinek i kropka
@@ -275,7 +278,6 @@ Ocena pokazuje współwystępowanie, nie przyczynę. CP096 obejmuje nie tylko ki
 | `JDBC + ojdbc11` | Połączenie z Oracle SQL |
 | `OpenCSV` | Generowanie pliku CSV |
 | `SLF4J + Logback` | Logowanie do konsoli i pliku rotacyjnego |
-| `Anthropic Java SDK` | Analiza AI (Claude, structured outputs) |
 | `JUnit 5` | Testy jednostkowe warstwy Transform |
 | `Maven Shade Plugin` | Budowanie fat-JAR (uber-jar) |
 

@@ -22,7 +22,7 @@ flowchart TD
     TM2[/"Pobranie szczegółów<br>każdego filmu: tytuł<br>i przychód w USD"/]
     WTM["Czekanie na<br>odpowiedź serwera"]
     CODES["Odczytanie kodów krajów<br>z odpowiedzi Banku Światowego"]
-    EU[/"Pobranie z Eurostatu wydatków<br>ludzi na kulturę (kino, teatr,<br>koncerty, muzea)"/]
+    EU[/"Pobranie z Eurostatu wydatków<br>ludzi: kultura, kosmetyki,<br>gastronomia, samochody, wycieczki"/]
     WEU["Czekanie na<br>odpowiedź serwera"]
 
     ALL["Oczekiwanie na komplet<br>danych ze wszystkich źródeł<br>(nieudane zapytanie program<br>ponawia, maksymalnie 6 razy)"]
@@ -34,15 +34,18 @@ flowchart TD
     FILL["Uzupełnienie brakujących wartości<br>średnią z danego kraju<br>i oznaczenie, które pola uzupełniono"]
     CLEAN2["Porządkowanie danych o filmach:<br>usunięcie powtórzeń oraz filmów<br>bez przychodu lub bez tytułu"]
     MERGE["Połączenie danych gospodarczych<br>i filmowych według roku: suma przychodów<br>10 filmów, najlepszy film i jego przychód"]
-    CULT["Obliczenie wydatków na kulturę<br>na jednego mieszkańca i ich części<br>we wszystkich wydatkach"]
+    CULT["Obliczenie wydatków<br>na jednego mieszkańca i części<br>kultury we wszystkich wydatkach"]
     REAL["Przeliczenie przychodów filmów<br>na ceny z 2010 roku<br>(bez wpływu wzrostu cen w USA)"]
-    DIFF["Obliczenie zmian<br>w porównaniu<br>z poprzednim rokiem"]
+    DIFF["Obliczenie zmian względem<br>poprzedniego roku i zwykłego<br>tempa wzrostu w każdym kraju"]
 
+    TAG["Oznaczenie lat<br>kryzysów i wojen<br>(plik events.csv)"]
     NEXT["Wybranie kolejnego<br>kraju i roku do oceny"]
+    WARQ{"Czy w tym roku w kraju<br>trwała wojna?"}
+    R_WAR["Wynik:<br>WOJNA"]
     PAN{"Czy to rok pandemii<br>2020–2022?"}
     SLOW{"Czy było spowolnienie gospodarki?<br>(spadek wydatków ludzi lub PKB<br>na mieszkańca albo wzrost bezrobocia<br>o co najmniej 0,5 punktu)"}
-    UP{"Czy wydatki na kulturę<br>na mieszkańca realnie wzrosły?<br>(dla całego świata:<br>przychody kin)"}
-    SHARE{"Czy kultura zajęła<br>większą część wydatków<br>niż rok wcześniej?"}
+    UP{"Czy wydatki na kulturę<br>wzrosły i to szybciej niż zwykle?<br>(dla całego świata:<br>przychody kin)"}
+    SHARE{"Czy na tle wszystkich<br>wydatków kultura wypadła<br>lepiej niż zwykle?"}
     R_PAN["Wynik:<br>PANDEMIA"]
     R_NOSLOW["Wynik:<br>BRAK_SPOWOLNIENIA"]
     R_NODATA["Wynik:<br>BRAK_DANYCH"]
@@ -62,10 +65,7 @@ flowchart TD
     DBOK{"Czy zapis do bazy<br>się udał?"}
     DBUNDO["Cofnięcie zmian w bazie<br>i zapamiętanie błędu"]
     CSV[/"Zapis wyników do pliku CSV<br>(najpierw do pliku tymczasowego,<br>potem zamiana starego pliku)"/]
-    AIQ{"Czy analiza AI jest włączona<br>i jest klucz API?"}
-    AIRUN["Wysłanie tabeli z wynikami<br>do modelu Claude (AI)"]
-    AIOK{"Czy AI zwróciło<br>raport?"}
-    DASH[/"Utworzenie dashboardu HTML:<br>wykresy, tabela<br>i raport AI, jeśli powstał"/]
+    DASH[/"Utworzenie dashboardu HTML:<br>wykresy<br>i tabela z danymi"/]
     SAVEOK{"Czy wystąpił<br>błąd zapisu?"}
     ENDSAVE(["KONIEC:<br>Błąd zapisu"])
     SUM[/"Wyświetlenie podsumowania<br>i lat z oceną efektu szminki"/]
@@ -80,7 +80,9 @@ flowchart TD
     TM1 --> TM2 --> WTM --> ALL
     ALL --> OKDATA
     OKDATA -- Nie --> ERRDATA --> ENDDATA
-    OKDATA -- Tak --> CLEAN1 --> FILL --> CLEAN2 --> MERGE --> CULT --> REAL --> DIFF --> NEXT --> PAN
+    OKDATA -- Tak --> CLEAN1 --> FILL --> CLEAN2 --> MERGE --> CULT --> REAL --> DIFF --> TAG --> NEXT --> WARQ
+    WARQ -- Tak --> R_WAR
+    WARQ -- Nie --> PAN
     PAN -- Tak --> R_PAN
     PAN -- Nie --> SLOW
     SLOW -- Nie --> R_NOSLOW
@@ -92,7 +94,7 @@ flowchart TD
     SHARE -- Tak --> R_CZESC
     SHARE -- Nie --> R_NIE
     SHARE -- Brak danych --> R_NODATA
-    R_PAN & R_NOSLOW & R_NODATA & R_TAK & R_CZESC & R_NIE --> MORE
+    R_WAR & R_PAN & R_NOSLOW & R_NODATA & R_TAK & R_CZESC & R_NIE --> MORE
     MORE -- Nie --> NEXT
     MORE -- Tak --> DROP --> ANY
     ANY -- Nie --> WARN --> ENDEMPTY
@@ -101,11 +103,7 @@ flowchart TD
     DBOK -- Nie --> DBUNDO --> CSV
     DBOK -- Tak --> CSV
     DBQ -- Nie --> CSV
-    CSV --> AIQ
-    AIQ -- Tak --> AIRUN --> AIOK
-    AIQ -- Nie --> DASH
-    AIOK -- Tak --> DASH
-    AIOK -- Nie --> DASH
+    CSV --> DASH
     DASH --> SAVEOK
     SAVEOK -- Tak --> ENDSAVE
     SAVEOK -- Nie --> SUM --> ENDOK
@@ -115,6 +113,6 @@ flowchart TD
     classDef box fill:#ffffff,stroke:#1f2937,stroke-width:1px,color:#111827
     class START,ENDOK term
     class ENDCFG,ENDDATA,ENDEMPTY,ENDSAVE termErr
-    class CFG,CLI,ERRCFG,PREP,WB,CPI,TM1,WWB,WCPI,TM2,WTM,CODES,EU,WEU,ALL,ERRDATA,CLEAN1,FILL,CLEAN2,MERGE,CULT,REAL,DIFF,NEXT,R_PAN,R_NOSLOW,R_NODATA,R_TAK,R_CZESC,R_NIE,DROP,WARN,DBCON,DBSAVE,DBUNDO,CSV,AIRUN,DASH,SUM box
-    class OKCFG,OKDATA,PAN,SLOW,UP,SHARE,MORE,ANY,DBQ,DBOK,AIQ,AIOK,SAVEOK box
+    class CFG,CLI,ERRCFG,PREP,WB,CPI,TM1,WWB,WCPI,TM2,WTM,CODES,EU,WEU,ALL,ERRDATA,CLEAN1,FILL,CLEAN2,MERGE,CULT,REAL,DIFF,TAG,NEXT,R_WAR,R_PAN,R_NOSLOW,R_NODATA,R_TAK,R_CZESC,R_NIE,DROP,WARN,DBCON,DBSAVE,DBUNDO,CSV,DASH,SUM box
+    class OKCFG,OKDATA,WARQ,PAN,SLOW,UP,SHARE,MORE,ANY,DBQ,DBOK,SAVEOK box
 ```

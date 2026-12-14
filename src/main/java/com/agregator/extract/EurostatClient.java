@@ -1,13 +1,16 @@
 package com.agregator.extract;
 
-import com.agregator.model.CultureSpending;
+import com.agregator.model.HouseholdSpending;
+import com.agregator.model.SpendingCategory;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,7 +19,7 @@ import java.util.stream.Collectors;
 
 /**
  * Klient Eurostatu: krajowe wydatki gospodarstw na uslugi kulturalne (CP096: m.in. kina,
- * teatry, koncerty, muzea). Zbior nama_10_cp18 nie obejmuje krajow spoza UE/EFTA
+ * teatry, koncerty, muzea) oraz kategorie z {@link SpendingCategory}. Zbior nama_10_cp18 nie obejmuje krajow spoza UE/EFTA
  * (np. US, GB) – dla nich wynik jest pusty.
  */
 public class EurostatClient implements AutoCloseable {
@@ -46,7 +49,7 @@ public class EurostatClient implements AutoCloseable {
         this.http = http;
     }
 
-    public CompletableFuture<List<CultureSpending>> fetchAsync(Collection<String> countryCodes,
+    public CompletableFuture<List<HouseholdSpending>> fetchAsync(Collection<String> countryCodes,
                                                                int startYear, int endYear) {
         Map<String, String> geoToIso = countryCodes.stream().distinct()
                 .filter(c -> c.length() == 2)
@@ -55,35 +58,42 @@ public class EurostatClient implements AutoCloseable {
 
         String url = baseUrl + "/nama_10_cp18?format=JSON&unit=" + NOMINAL + "&unit=" + REAL
                 + "&coicop18=" + CULTURE + "&coicop18=" + TOTAL
+                + Arrays.stream(SpendingCategory.values())
+                        .map(c -> "&coicop18=" + c.coicop()).collect(Collectors.joining())
                 + "&sinceTimePeriod=" + startYear + "&untilTimePeriod=" + endYear
                 + geoToIso.keySet().stream().map(g -> "&geo=" + g).collect(Collectors.joining());
 
         return http.getJson(url).thenApply(root -> parse(root, geoToIso));
     }
 
-    private List<CultureSpending> parse(JsonNode root, Map<String, String> geoToIso) {
+    private List<HouseholdSpending> parse(JsonNode root, Map<String, String> geoToIso) {
         if (!root.path("value").isObject() && !root.path("value").isArray()) {
             throw new IllegalStateException("Eurostat: nieoczekiwany format odpowiedzi");
         }
         Map<String, BigDecimal> values = readJsonStat(root);
 
-        List<CultureSpending> result = new ArrayList<>();
+        List<HouseholdSpending> result = new ArrayList<>();
         geoToIso.forEach((geo, iso) -> {
             boolean any = false;
             for (String time : keys(root, "time")) {
                 BigDecimal nominal = values.get(key(NOMINAL, CULTURE, geo, time));
                 BigDecimal real    = values.get(key(REAL, CULTURE, geo, time));
                 BigDecimal total   = values.get(key(NOMINAL, TOTAL, geo, time));
-                if (nominal != null || real != null) {
-                    result.add(new CultureSpending(iso, Integer.parseInt(time), nominal, real, total));
-                    any = true;
+                Map<SpendingCategory, BigDecimal> other = new EnumMap<>(SpendingCategory.class);
+                for (SpendingCategory category : SpendingCategory.values()) {
+                    BigDecimal value = values.get(key(REAL, category.coicop(), geo, time));
+                    if (value != null) other.put(category, value);
+                }
+                if (nominal != null || real != null || !other.isEmpty()) {
+                    result.add(new HouseholdSpending(iso, Integer.parseInt(time), nominal, real, total, other));
+                    any |= nominal != null || real != null;
                 }
             }
             if (!any) {
                 log.warn("[Eurostat] Brak danych o wydatkach na kulture dla kraju {}", iso);
             }
         });
-        log.info("[Eurostat] Pobrano {} rekordow wydatkow na kulture", result.size());
+        log.info("[Eurostat] Pobrano {} rekordow wydatkow gospodarstw", result.size());
         return result;
     }
 

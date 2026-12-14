@@ -1,11 +1,15 @@
 package com.agregator.transform;
 
 import com.agregator.model.AgregatedRecord;
-import com.agregator.model.CultureSpending;
+import com.agregator.model.EventType;
+import com.agregator.model.HouseholdSpending;
 import com.agregator.model.LipstickEffect;
+import com.agregator.model.SpendingCategory;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -15,77 +19,157 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class LipstickAnalyzerTest {
 
+    private static final int SLOWDOWN_YEAR = 2009;
+
     private static BigDecimal bd(double v) { return BigDecimal.valueOf(v); }
 
+    private static BigDecimal compound(double base, double pct, int years) {
+        return bd(base * Math.pow(1 + pct / 100, years)).setScale(6, RoundingMode.HALF_UP);
+    }
+
     private static AgregatedRecord rec(String country, int year, Double consumption, double gdp,
-                                       double unemployment, double boxOffice) {
+                                       double unemployment, BigDecimal boxOffice) {
         AgregatedRecord r = new AgregatedRecord(year, country, null, bd(unemployment), null,
-                bd(boxOffice), 10, "F");
+                boxOffice, 10, "F");
         r.setConsumptionPerCapitaGrowth(consumption == null ? null : bd(consumption));
         r.setGdpPerCapitaGrowth(bd(gdp));
         r.setPopulation(bd(1_000_000));
         return r;
     }
 
-    private static CultureSpending culture(int year, double nominal, double real, double total) {
-        return new CultureSpending("PL", year, bd(nominal), bd(real), bd(total));
+    private static HouseholdSpending spending(int year, BigDecimal real, double total,
+                                              BigDecimal cars, BigDecimal care) {
+        return new HouseholdSpending("PL", year, real, real, bd(total),
+                Map.of(SpendingCategory.CARS, cars, SpendingCategory.PERSONAL_CARE, care));
     }
 
-    private static AgregatedRecord analyze(int year, Double consumption, double gdp, double unemployment,
-                                           double nominal, double real, double total) {
-        AgregatedRecord r = rec("PL", year, consumption, gdp, unemployment, 100);
-        new LipstickAnalyzer().analyze(List.of(rec("PL", year - 1, 1.0, 1, 5, 100), r),
-                List.of(culture(year - 1, 10, 10, 1000), culture(year, nominal, real, total)), Map.of());
+    /**
+     * Lata zwykle od {@code first} do 2008 (kultura +3%, auta +5%, kosmetyki +2%, konsumpcja +2%),
+     * a potem oceniany rok 2009.
+     */
+    private static AgregatedRecord analyze(int first, Double consumption, double unemployment,
+                                           double cultureGrowth, double carsGrowth, double careGrowth) {
+        List<AgregatedRecord> records = new ArrayList<>();
+        List<HouseholdSpending> spending = new ArrayList<>();
+        for (int year = first; year < SLOWDOWN_YEAR; year++) {
+            int n = year - first;
+            records.add(rec("PL", year, 2.0, 1, 5, bd(100)));
+            spending.add(spending(year, compound(100, 3, n), 1000, compound(100, 5, n), compound(100, 2, n)));
+        }
+        int n = SLOWDOWN_YEAR - 1 - first;
+        AgregatedRecord r = rec("PL", SLOWDOWN_YEAR, consumption, 1, unemployment, bd(100));
+        records.add(r);
+        spending.add(spending(SLOWDOWN_YEAR,
+                compound(100, 3, n).multiply(bd(1 + cultureGrowth / 100)), 1000,
+                compound(100, 5, n).multiply(bd(1 + carsGrowth / 100)),
+                compound(100, 2, n).multiply(bd(1 + careGrowth / 100))));
+        new LipstickAnalyzer().analyze(records, spending, Map.of());
         return r;
     }
 
-    private static LipstickEffect effect(int year, Double consumption, double real, double nominal) {
-        return analyze(year, consumption, 1, 5, nominal, real, 1000).getLipstickEffect();
+    private static LipstickEffect effect(Double consumption, double cultureGrowth) {
+        return analyze(2000, consumption, 5, cultureGrowth, 0, 0).getLipstickEffect();
+    }
+
+    private static void assertNumber(double expected, BigDecimal actual) {
+        assertEquals(expected, actual.doubleValue(), 0.01);
     }
 
     @Test
-    void classifiesCountryYears() {
-        assertEquals(TAK, effect(2009, -1.0, 11, 11));
-        assertEquals(CZESCIOWY, effect(2009, -1.0, 9, 11));
-        assertEquals(NIE, effect(2009, -1.0, 9, 9));
-        assertEquals(BRAK_SPOWOLNIENIA, effect(2009, 1.0, 11, 11));
-        assertEquals(BRAK_DANYCH, effect(2009, null, 11, 11));
-        assertEquals(PANDEMIA, effect(2020, -1.0, 11, 11));
+    void comparesCultureWithUsualGrowth() {
+        assertEquals(TAK, effect(-1.0, 5));
+        assertEquals(CZESCIOWY, effect(-4.0, 1), "wolniej niz zwykle, ale duzo lepiej niz konsumpcja");
+        assertEquals(CZESCIOWY, effect(-4.0, 2), "sam wzrost to za malo");
+        assertEquals(NIE, effect(-1.0, -3));
+        assertEquals(BRAK_SPOWOLNIENIA, effect(1.0, 5));
+        assertEquals(BRAK_DANYCH, effect(null, 5));
     }
 
     @Test
-    void computesPerCapitaShareAndChanges() {
-        AgregatedRecord r = analyze(2009, 1.0, 1, 5.5, 12, 11, 1000);
-        assertEquals(0, bd(12).compareTo(r.getCulturePerCapitaEUR()));
-        assertEquals(0, bd(10).compareTo(r.getCultureRealGrowthPct()));
-        assertEquals(0, bd(1.2).compareTo(r.getCultureSharePct()));
-        assertEquals(0, bd(0.2).compareTo(r.getCultureShareChange()));
-        assertEquals(true, r.getEconomicSlowdown(), "bezrobocie +0,5 pkt to spowolnienie");
+    void needsEnoughNormalYears() {
+        assertEquals(BRAK_DANYCH, analyze(2004, -1.0, 5, 5, 0, 0).getLipstickEffect());
+    }
+
+    @Test
+    void computesDeviationsForCategories() {
+        AgregatedRecord r = analyze(2000, -1.0, 5, 4, -10, 3);
+        assertNumber(3, r.getUsualGrowthPct());
+        assertNumber(1, r.getExcessGrowthPp());
+        assertNumber(-15, r.getCategoryExcess().get(SpendingCategory.CARS));
+        assertNumber(1, r.getCategoryExcess().get(SpendingCategory.PERSONAL_CARE));
+        assertNumber(1, r.getSmallPleasuresExcessPp());
+        assertNumber(-15, r.getBigPurchasesExcessPp());
+        assertNull(r.getCategoryExcess().get(SpendingCategory.HOLIDAYS));
+    }
+
+    @Test
+    void risingUnemploymentIsSlowdown() {
+        assertEquals(true, analyze(2000, 2.0, 5.5, 3, 0, 0).getEconomicSlowdown());
+    }
+
+    @Test
+    void warOnTerritoryIsNotAssessedAndCrisisIsOnlyTagged() {
+        AgregatedRecord war = rec("HR", 1995, -1.0, -1, 5, bd(100));
+        AgregatedRecord crisis = rec("PL", 2009, -1.0, -1, 5, bd(100));
+        new LipstickAnalyzer().analyze(List.of(war, crisis), List.of(), Map.of());
+        assertEquals(WOJNA, war.getLipstickEffect());
+        assertEquals(EventType.KRYZYS_FINANSOWY, crisis.getEventType());
+        assertEquals(BRAK_DANYCH, crisis.getLipstickEffect());
+    }
+
+    @Test
+    void eventCatalogCoversOnlyListedCountries() {
+        var events = EventCatalog.load();
+        assertTrue(events.stream().anyMatch(e -> e.applies("US", 2009)));
+        assertFalse(events.stream().anyMatch(e -> e.applies("US", 2012)));
+    }
+
+    @Test
+    void pandemicYearsAreNotAssessed() {
+        AgregatedRecord r = rec("PL", 2020, -1.0, -1, 5, bd(100));
+        new LipstickAnalyzer().analyze(List.of(r), List.of(), Map.of());
+        assertEquals(PANDEMIA, r.getLipstickEffect());
     }
 
     @Test
     void ignoresImputedUnemployment() {
-        AgregatedRecord r = rec("PL", 2009, 1.0, 1, 9, 100);
+        AgregatedRecord r = rec("PL", 2009, 1.0, 1, 9, bd(100));
         r.setImputedFields(Set.of("unemployment"));
-        new LipstickAnalyzer().analyze(List.of(rec("PL", 2008, 1.0, 1, 5, 100), r), List.of(), Map.of());
+        new LipstickAnalyzer().analyze(List.of(rec("PL", 2008, 1.0, 1, 5, bd(100)), r), List.of(), Map.of());
         assertNull(r.getUnemploymentChange());
         assertNull(r.getEconomicSlowdown());
     }
 
-    @Test
-    void worldUsesRealBoxOffice() {
-        AgregatedRecord r = rec("WLD", 2009, -9.0, -1, 5, 110e6);
-        new LipstickAnalyzer().analyze(List.of(rec("WLD", 2008, 1.0, 1, 5, 100e6), r), List.of(),
-                Map.of(2008, bd(100), 2009, bd(120)));
-        assertEquals(0, bd(-8.3333).compareTo(r.getBoxOfficeRealGrowthPct().setScale(4)));
-        assertEquals(CZESCIOWY, r.getLipstickEffect(), "spadek mniejszy niz konsumpcji (-9%)");
+    private static List<AgregatedRecord> world(String country, double lastGrowth) {
+        List<AgregatedRecord> records = new ArrayList<>();
+        for (int year = 2000; year < SLOWDOWN_YEAR; year++) {
+            records.add(rec(country, year, 2.0, 1, 5, compound(100e6, 4, year - 2000)));
+        }
+        records.add(rec(country, SLOWDOWN_YEAR, -3.0, -1, 5,
+                compound(100e6, 4, 8).multiply(bd(1 + lastGrowth / 100))));
+        return records;
+    }
+
+    private static Map<Integer, BigDecimal> flatCpi() {
+        Map<Integer, BigDecimal> cpi = new java.util.HashMap<>();
+        for (int year = 2000; year <= SLOWDOWN_YEAR; year++) cpi.put(year, bd(100));
+        return cpi;
     }
 
     @Test
-    void countryWithoutCultureDataIsNotJudgedByGlobalBoxOffice() {
-        AgregatedRecord r = rec("US", 2009, -2.0, -1, 5, 200);
-        new LipstickAnalyzer().analyze(List.of(rec("US", 2008, 1.0, 1, 5, 100), r), List.of(),
-                Map.of(2008, bd(100), 2009, bd(100)));
-        assertEquals(BRAK_DANYCH, r.getLipstickEffect());
+    void worldUsesRealBoxOffice() {
+        List<AgregatedRecord> records = world("WLD", 10);
+        new LipstickAnalyzer().analyze(records, List.of(), flatCpi());
+        AgregatedRecord r = records.get(records.size() - 1);
+        assertNumber(4, r.getUsualGrowthPct());
+        assertNumber(10, r.getAssessedGrowthPct());
+        assertEquals(TAK, r.getLipstickEffect());
+    }
+
+    @Test
+    void countryWithoutSpendingDataIsNotJudgedByGlobalBoxOffice() {
+        List<AgregatedRecord> records = world("US", 10);
+        new LipstickAnalyzer().analyze(records, List.of(), flatCpi());
+        assertEquals(BRAK_DANYCH, records.get(records.size() - 1).getLipstickEffect());
     }
 }

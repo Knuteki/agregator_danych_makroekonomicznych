@@ -1,7 +1,5 @@
 package com.agregator.load;
 
-import com.agregator.analysis.AiAnalysis;
-import com.agregator.analysis.AiReport;
 import com.agregator.model.AgregatedRecord;
 import com.agregator.model.LipstickEffect;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -12,7 +10,6 @@ import org.junit.jupiter.api.io.TempDir;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 
@@ -43,11 +40,7 @@ class DashboardGeneratorTest {
     @Test
     void writesSelfContainedHtmlWithEscapedData() throws Exception {
         Path out = dir.resolve("sub/dash.html");
-        AiReport report = new AiReport("Naglowek <!-- x -->  ", "POTWIERDZONY", "WYSOKI", "Tekst",
-                List.of(), List.of(), List.of(), List.of());
-        AiAnalysis ai = new AiAnalysis(report, "claude-opus-5-5", LocalDateTime.of(2026, 1, 2, 3, 4, 5), 10, 20);
-
-        new DashboardGenerator().generate(out, List.of(record()), ai, null);
+        new DashboardGenerator().generate(out, List.of(record()));
 
         String html = Files.readString(out);
         assertFalse(html.contains("__DATA__"));
@@ -60,17 +53,6 @@ class DashboardGeneratorTest {
         assertTrue(rec.get("inflation").isNull());
         assertEquals("inflation", rec.get("imputed").get(0).asText());
         assertEquals("Film </script><script>alert(1)</script>", rec.get("topMovie").asText());
-        assertEquals("Naglowek <!-- x -->  ", data.at("/ai/report/headline").asText());
-        assertEquals("2026-01-02T03:04:05", data.at("/ai/createdAt").asText());
         assertFalse(Files.exists(dir.resolve("sub/dash.html.tmp")));
-    }
-
-    @Test
-    void withoutAiShowsReason() throws Exception {
-        Path out = dir.resolve("dash.html");
-        new DashboardGenerator().generate(out, List.of(record()), null, "Brak klucza");
-        JsonNode data = embeddedData(Files.readString(out));
-        assertTrue(data.get("ai").isNull());
-        assertEquals("Brak klucza", data.get("aiError").asText());
     }
 }

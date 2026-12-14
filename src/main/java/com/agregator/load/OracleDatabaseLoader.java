@@ -1,6 +1,7 @@
 package com.agregator.load;
 
 import com.agregator.model.AgregatedRecord;
+import com.agregator.model.SpendingCategory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -62,6 +63,18 @@ public class OracleDatabaseLoader {
         new Column("SPOWOLNIENIE", "VARCHAR2(4000)", r -> yesNo(r.getEconomicSlowdown())),
         new Column("PODSTAWA_OCENY", "VARCHAR2(4000)", AgregatedRecord::getLipstickBasis),
         new Column("EFEKT_SZMINKI", "VARCHAR2(4000)", r -> r.getLipstickEffect() != null ? r.getLipstickEffect().name() : null),
+        new Column("OCENIANY_WZROST_PROC", "NUMBER", AgregatedRecord::getAssessedGrowthPct),
+        new Column("ZWYKLY_WZROST_PROC", "NUMBER", AgregatedRecord::getUsualGrowthPct),
+        new Column("ODCHYLENIE_PP", "NUMBER", AgregatedRecord::getExcessGrowthPp),
+        new Column("ODCHYLENIE_WZGL_KONSUMPCJI_PP", "NUMBER", AgregatedRecord::getRelativeExcessPp),
+        new Column("MALE_PRZYJEMNOSCI_ODCH_PP", "NUMBER", AgregatedRecord::getSmallPleasuresExcessPp),
+        new Column("DUZE_ZAKUPY_ODCH_PP", "NUMBER", AgregatedRecord::getBigPurchasesExcessPp),
+        new Column("SAMOCHODY_WZROST_PROC", "NUMBER", r -> r.getCategoryGrowth().get(SpendingCategory.CARS)),
+        new Column("WYCIECZKI_WZROST_PROC", "NUMBER", r -> r.getCategoryGrowth().get(SpendingCategory.HOLIDAYS)),
+        new Column("HIGIENA_KOSMETYKI_WZROST_PROC", "NUMBER", r -> r.getCategoryGrowth().get(SpendingCategory.PERSONAL_CARE)),
+        new Column("GASTRONOMIA_WZROST_PROC", "NUMBER", r -> r.getCategoryGrowth().get(SpendingCategory.RESTAURANTS)),
+        new Column("RODZAJ_WYDARZENIA", "VARCHAR2(4000)", r -> r.getEventType() != null ? r.getEventType().name() : null),
+        new Column("WYDARZENIE", "VARCHAR2(4000)", AgregatedRecord::getEventName),
         new Column("POLA_UZUPELNIONE", "VARCHAR2(4000)", r -> String.join("|", r.getImputedFields())));
 
     private static final List<Column> ALL =

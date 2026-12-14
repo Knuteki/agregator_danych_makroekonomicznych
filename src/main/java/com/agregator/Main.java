@@ -3,14 +3,12 @@ package com.agregator;
 import com.agregator.extract.EurostatClient;
 import com.agregator.extract.TmdbClient;
 import com.agregator.extract.WorldBankClient;
-import com.agregator.analysis.AiAnalysis;
-import com.agregator.analysis.AiAnalyst;
 import com.agregator.load.CsvExporter;
 import com.agregator.load.DashboardGenerator;
 import com.agregator.load.CsvFormat;
 import com.agregator.load.OracleDatabaseLoader;
 import com.agregator.model.AgregatedRecord;
-import com.agregator.model.CultureSpending;
+import com.agregator.model.HouseholdSpending;
 import com.agregator.model.MacroIndicator;
 import com.agregator.model.MovieData;
 import com.agregator.transform.DataCleaner;
@@ -43,7 +41,7 @@ import java.util.stream.IntStream;
  * Przyklad:
  *   java -jar agregator.jar --start-year 2010 --end-year 2024
  *
- * Bez argumentow pobiera dane od 2000 do poprzedniego roku.
+ * Bez argumentow pobiera dane od 1995 do poprzedniego roku.
  *
  * Konfiguracja: src/main/resources/config.properties
  *
@@ -54,10 +52,11 @@ public class Main {
     private static final Logger log = LoggerFactory.getLogger(Main.class);
 
     /** Domyslny poczatek zakresu – obejmuje kryzys 2008–2009 */
-    private static final int DEFAULT_START_YEAR = 2000;
+    private static final int DEFAULT_START_YEAR = 1995;
 
     /** Kraje uzywane, gdy brak ich w CLI i w config.properties */
-    private static final String DEFAULT_COUNTRIES = "PL,DE,FR,GB,US,WLD";
+    private static final String DEFAULT_COUNTRIES =
+            "AT,BE,BG,CY,CZ,DE,DK,EE,ES,FI,FR,GR,HR,HU,IE,IT,LT,LU,LV,MT,NL,PL,PT,RO,SE,SI,SK,GB,US,WLD";
 
     public static void main(String[] args) {
         int exitCode;
@@ -89,9 +88,6 @@ public class Main {
         String csvPath     = cfg.getProperty("output.csv.path", "efekt_szminki_output.csv").trim();
         CsvFormat csvFormat = CsvFormat.parse(cfg.getProperty("csv.format", "standard"));
         boolean skipDb     = Boolean.parseBoolean(cfg.getProperty("skip.database", "true").trim());
-        boolean aiEnabled  = Boolean.parseBoolean(cfg.getProperty("ai.enabled", "true").trim());
-        String aiModel     = cfg.getProperty("ai.model", AiAnalyst.DEFAULT_MODEL).trim();
-        String aiEffort    = cfg.getProperty("ai.effort", "high").trim();
         String dashPath    = cfg.getProperty("dashboard.path", "dashboard_efekt_szminki.html").trim();
         int batchSize      = positiveInt(cfg, "db.batch.size",     50);
         int topNMovies     = positiveInt(cfg, "tmdb.top.n.movies", 10);
@@ -120,7 +116,7 @@ public class Main {
 
         List<MacroIndicator> rawMacro;
         List<MovieData>      rawMovies;
-        List<CultureSpending> culture;
+        List<HouseholdSpending> culture;
         Map<Integer, BigDecimal> usCpi;
 
         try (WorldBankClient worldBankClient = new WorldBankClient(countryCodes, fetchStart, endYear);
@@ -133,7 +129,7 @@ public class Main {
                     tmdbClient.fetchMoviesForYearsAsync(years);
 
             CompletableFuture<Map<Integer, BigDecimal>> cpiFuture = worldBankClient.fetchUsCpiAsync();
-            CompletableFuture<List<CultureSpending>> cultureFuture = macroFuture.thenCompose(macro ->
+            CompletableFuture<List<HouseholdSpending>> cultureFuture = macroFuture.thenCompose(macro ->
                     eurostatClient.fetchAsync(
                             macro.stream().map(MacroIndicator::getCountryCode).distinct().toList(),
                             fetchStart, endYear));
@@ -212,30 +208,10 @@ public class Main {
             failed = true;
         }
 
-        // 3c. Analiza AI
-        AiAnalysis ai = null;
-        String aiError = null;
-        if (!aiEnabled) {
-            aiError = "Analiza AI jest wyłączona (ai.enabled=false w config.properties).";
-            log.info("[AI] Pominieto analize AI (ai.enabled=false)");
-        } else if (!AiAnalyst.credentialsAvailable()) {
-            aiError = "Brak klucza Anthropic API: ustaw zmienną środowiskową ANTHROPIC_API_KEY "
-                    + "(albo zaloguj się: ant auth login).";
-            log.warn("[AI] {} Dashboard powstanie bez raportu AI.", aiError);
-        } else {
-            try (AiAnalyst analyst = new AiAnalyst(aiModel, aiEffort)) {
-                ai = analyst.analyze(merged);
-            } catch (RuntimeException e) {
-                aiError = "Analiza AI nieudana: " + e.getMessage();
-                log.warn("[AI] {} Dashboard powstanie bez raportu AI. "
-                        + "Ustaw ANTHROPIC_API_KEY albo ai.enabled=false.", aiError);
-            }
-        }
-
-        // 3d. Dashboard HTML
+        // 3c. Dashboard HTML
         if (!dashPath.isEmpty()) {
             try {
-                new DashboardGenerator().generate(Path.of(dashPath), merged, ai, aiError);
+                new DashboardGenerator().generate(Path.of(dashPath), merged);
                 log.info("[LOAD] Dashboard wygenerowany: {}", Path.of(dashPath).toAbsolutePath());
             } catch (IOException e) {
                 log.error("[LOAD] Blad generowania dashboardu: {}", e.getMessage());
