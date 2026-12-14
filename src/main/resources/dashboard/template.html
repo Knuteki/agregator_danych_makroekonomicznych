@@ -12,7 +12,6 @@
   --series-1: #257de0; --series-2: #f47230;
   --band: rgba(25,25,25,.06); --band-pandemic: rgba(106,76,226,.10);
   --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d; --neutral: #e6e6e6; --pandemic: #b9aef2;
-  --good-text: #006c10; --warning-text: #8a5d00; --critical-text: #b42d2e;
 }
 @media (prefers-color-scheme: dark) {
   .viz-root {
@@ -22,7 +21,6 @@
     --series-1: #338ced; --series-2: #e76624;
     --band: rgba(255,255,255,.06); --band-pandemic: rgba(152,135,239,.14);
     --neutral: #383838; --pandemic: #6a5bb8;
-    --good-text: #4cd463; --warning-text: #fbb315; --critical-text: #f07a7b;
   }
 }
 * { box-sizing: border-box; }
@@ -41,14 +39,6 @@ h2 { font-size: 17px; margin: 0 0 4px; }
 .kpi .v { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .kpi .l { color: var(--text-secondary); font-size: 12.5px; }
 .kpi .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
-.hero { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
-.hero .headline { font-size: 19px; font-weight: 600; flex: 1 1 400px; }
-.badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 3px 11px;
-  font-size: 12px; font-weight: 650; border: 1px solid currentColor; white-space: nowrap; }
-.b-good { color: var(--good-text); } .b-warning { color: var(--warning-text); }
-.b-critical { color: var(--critical-text); } .b-neutral { color: var(--text-secondary); }
-.meta { color: var(--text-secondary); font-size: 12px; margin-top: 10px; }
-.summary p { margin: 10px 0 0; max-width: 80ch; }
 .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 22px; }
 .filters .lbl { color: var(--text-secondary); font-size: 13px; margin-right: 4px; }
 .chip { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
@@ -68,22 +58,12 @@ h2 { font-size: 17px; margin: 0 0 4px; }
 .tip .s { color: var(--text-secondary); }
 .empty { color: var(--text-secondary); padding: 30px 0; text-align: center; font-size: 13px; }
 .heat { overflow-x: auto; }
-.countries { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 12px; }
-.cc { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
-.cc h3 { margin: 0 0 6px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.cc p { margin: 0; }
-.years { list-style: none; padding: 0; margin: 12px 0 0; }
-.years li { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
-.years li:first-child { border-top: 0; }
-.years .y { font-weight: 650; font-variant-numeric: tabular-nums; }
-ul.plain { margin: 8px 0 0; padding-left: 20px; } ul.plain li { margin: 4px 0; }
 table { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
 th { color: var(--text-secondary); font-weight: 600; position: sticky; top: 0; background: var(--surface-1); }
 td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
+#events th:nth-child(2), #events td:nth-child(2) { text-align: right; }
 .tablewrap { max-height: 520px; overflow: auto; margin-top: 10px; }
-.note { font-size: 12.5px; color: var(--text-secondary); margin-top: 8px; }
-code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
 </style>
 </head>
 <body>
@@ -94,20 +74,37 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-r
     <div class="sub" id="subtitle"></div>
   </header>
 
-  <section class="card" id="ai-hero"></section>
-
   <section class="kpis" id="kpis"></section>
 
   <section class="card">
     <h2>Ocena reguł: kraj × rok</h2>
-    <div class="sub">Czy w roku spowolnienia realne wydatki na kulturę (kraje UE) lub światowy box office (WLD) wzrosły. Najedź na komórkę, aby zobaczyć liczby.</div>
+    <div class="sub">Czy w roku spowolnienia realne wydatki na kulturę (kraje UE) lub światowy box office (WLD) rosły szybciej niż zwykle w tym kraju. Zwykłe tempo = mediana z lat bez spowolnienia i pandemii. Najedź na komórkę, aby zobaczyć liczby.</div>
     <div class="legend" id="heat-legend"></div>
     <div class="heat chart" id="heat"></div>
   </section>
 
+  <section class="card">
+    <h2>Lata spowolnienia według wydarzeń</h2>
+    <div class="sub">Kraje UE, bez pandemii. Odchylenia to mediany w pkt proc. od zwykłego tempa. Daty wydarzeń są przybliżone (plik events.csv).</div>
+    <div style="overflow-x:auto"><table id="events"></table></div>
+  </section>
+
   <div class="filters" id="filters"><span class="lbl">Kraj:</span></div>
 
+  <section class="card">
+    <h2>Małe przyjemności a duże zakupy w latach spowolnienia</h2>
+    <div class="sub">O ile punktów procentowych roczny wzrost wydatków odbiegał od zwykłego tempa (mediana z lat spowolnienia, bez pandemii). Efekt szminki to sytuacja, w której duże zakupy spadają wyraźnie bardziej niż małe przyjemności.</div>
+    <div class="legend" id="cat-legend"></div>
+    <div class="chart" id="ch-cat"></div>
+  </section>
+
   <div class="grid g2">
+    <section class="card">
+      <h2>Odchylenie od zwykłego tempa w czasie</h2>
+      <div class="sub">Średnia dla małych przyjemności i dużych zakupów, pkt proc. Lata 2020–2022 pominięte.</div>
+      <div class="legend"><span><i style="background:var(--series-1)"></i>Małe przyjemności</span><span><i style="background:var(--series-2)"></i>Duże zakupy</span></div>
+      <div class="chart" id="ch-signal"></div>
+    </section>
     <section class="card">
       <h2>Wydatki na kulturę a cała konsumpcja</h2>
       <div class="sub">Realna zmiana r/r na osobę, %. Szare pasy = lata spowolnienia, fioletowe = pandemia.</div>
@@ -130,8 +127,6 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-r
       <div class="chart" id="ch-box"></div>
     </section>
   </div>
-
-  <section class="card" id="ai-details"></section>
 
   <section class="card">
     <h2>Dane źródłowe</h2>
@@ -156,52 +151,17 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-r
     for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
 
   const EFFECT = {
-    TAK: {label: 'Tak', sym: '✓', fill: 'var(--good)', ink: '#fff', desc: 'spowolnienie, a wydatki realnie wzrosły'},
-    CZESCIOWY: {label: 'Częściowy', sym: '~', fill: 'var(--warning)', ink: '#191919', desc: 'nie wzrosły, ale zyskały udział w konsumpcji'},
-    NIE: {label: 'Nie', sym: '✗', fill: 'var(--critical)', ink: '#fff', desc: 'spowolnienie i spadek wydatków'},
+    TAK: {label: 'Tak', sym: '✓', fill: 'var(--good)', ink: '#fff', desc: 'wydatki rosły szybciej niż zwykle'},
+    CZESCIOWY: {label: 'Częściowy', sym: '~', fill: 'var(--warning)', ink: '#191919', desc: 'lepiej niż zwykle tylko na tle całej konsumpcji'},
+    NIE: {label: 'Nie', sym: '✗', fill: 'var(--critical)', ink: '#fff', desc: 'nie lepiej niż zwykle'},
     BRAK_SPOWOLNIENIA: {label: 'Brak spowolnienia', sym: '', fill: 'var(--neutral)', ink: 'var(--text-secondary)', desc: 'nie było czego oceniać'},
     PANDEMIA: {label: 'Pandemia', sym: 'P', fill: 'var(--pandemic)', ink: '#191919', desc: 'lata 2020–2022, kina zamknięte'},
+    WOJNA: {label: 'Wojna w kraju', sym: 'W', fill: 'var(--text-secondary)', ink: 'var(--surface-1, #fff)', desc: 'rok wyłączony z oceny'},
     BRAK_DANYCH: {label: 'Brak danych', sym: '?', fill: 'transparent', ink: 'var(--text-secondary)', desc: 'brak danych do oceny'}
   };
-  const VERDICT = {
-    POTWIERDZONY: ['b-good', '✓ Potwierdzony'],
-    CZESCIOWO_POTWIERDZONY: ['b-warning', '~ Częściowo potwierdzony'],
-    NIEPOTWIERDZONY: ['b-critical', '✗ Niepotwierdzony'],
-    NIEROZSTRZYGNIETY: ['b-neutral', '? Nierozstrzygnięty']
-  };
-  const badge = v => { const [c, t] = VERDICT[v] || ['b-neutral', v || '–']; return `<span class="badge ${c}">${esc(t)}</span>`; };
-
   // ---------- nagłówek ----------
   document.getElementById('subtitle').textContent =
     `Lata ${years[0]}–${years[years.length - 1]} · kraje: ${countries.join(', ')} · wygenerowano ${D.generatedAt.replace('T', ' ')}`;
-
-  // ---------- AI: werdykt ----------
-  const hero = document.getElementById('ai-hero');
-  const details = document.getElementById('ai-details');
-  if (D.ai) {
-    const a = D.ai.report;
-    hero.innerHTML = `<div class="sub" style="margin-bottom:8px">Analiza AI</div>
-      <div class="hero"><div class="headline">${esc(a.headline)}</div>
-      <div>${badge(a.verdict)} <span class="badge b-neutral">pewność: ${esc((a.confidence || '').toLowerCase())}</span></div></div>
-      <div class="summary">${(a.summary || '').split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join('')}</div>
-      <div class="meta">Model ${esc(D.ai.model)} · ${esc(D.ai.createdAt.replace('T', ' '))} · tokeny: ${D.ai.inputTokens} wej. / ${D.ai.outputTokens} wyj. · AI może się mylić – liczby sprawdzisz w tabeli na dole.</div>`;
-    const ci = (a.countries || []).map(c => `<div class="cc"><h3>${esc(c.countryCode)} ${badge(c.verdict)}</h3><p>${esc(c.insight)}</p></div>`).join('');
-    const ky = (a.keyYears || []).slice().sort((x, y) => x.year - y.year).map(k =>
-      `<li><div class="y">${k.year} · ${esc(k.countryCode)}</div><div><b>${esc(k.title)}</b><br>${esc(k.explanation)}</div></li>`).join('');
-    details.innerHTML = `<h2>Wnioski AI w szczegółach</h2><div class="sub">Interpretacja liczb z tabeli przez model językowy.</div>
-      <div class="countries">${ci}</div>
-      <div class="grid g2" style="margin-top:18px">
-        <div><h2>Kluczowe lata</h2><ul class="years">${ky}</ul></div>
-        <div><h2>Ograniczenia</h2><ul class="plain">${(a.caveats || []).map(c => `<li>${esc(c)}</li>`).join('')}</ul>
-             <h2 style="margin-top:16px">Co dalej</h2><ul class="plain">${(a.recommendations || []).map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>
-      </div>`;
-  } else {
-    hero.innerHTML = `<div class="sub" style="margin-bottom:6px">Analiza AI</div>
-      <div class="headline" style="font-size:17px;font-weight:600">Analiza AI nie została wykonana</div>
-      <p class="note">${esc(D.aiError || 'Wyłączona w konfiguracji.')}</p>
-      <p class="note">Aby ją włączyć: ustaw zmienną środowiskową <code>ANTHROPIC_API_KEY</code> i <code>ai.enabled=true</code> w config.properties. Wszystkie wykresy poniżej działają bez AI.</p>`;
-    details.style.display = 'none';
-  }
 
   // ---------- KPI ----------
   const cnt = e => R.filter(r => r.effect === e).length;
@@ -250,12 +210,14 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-r
         if (e.sym) el('text', {x: x + cell / 2, y: y + cell / 2 + 4, 'text-anchor': 'middle', style: `fill:${e.ink};font-size:12px;font-weight:700`}, g).textContent = e.sym;
         g.addEventListener('mousemove', ev => {
           const b = box.getBoundingClientRect();
-          t.show(`<b>${c} · ${yr}</b> — ${e.label}<div class="s">${e.desc}</div>` + (r ? `
+          t.show(`<b>${c} · ${yr}</b> — ${e.label}<div class="s">${e.desc}</div>${r && r.eventName ? `<div class="s">${esc(r.eventName)}</div>` : ''}` + (r ? `
             <div class="r"><span>Konsumpcja/os.</span><span>${signed(r.consumptionPc, 1, ' %')}</span></div>
             <div class="r"><span>PKB/os.</span><span>${signed(r.gdpPc, 1, ' %')}</span></div>
             <div class="r"><span>Bezrobocie zmiana</span><span>${signed(r.unemploymentChange, 1, ' pp')}</span></div>
-            <div class="r"><span>Kultura realnie</span><span>${signed(r.cultureGrowth, 1, ' %')}</span></div>
-            <div class="r"><span>Box office realnie</span><span>${signed(r.boxOfficeGrowth, 1, ' %')}</span></div>` : ''),
+            <div class="r"><span>${c === 'WLD' ? 'Box office/os.' : 'Kultura/os.'}</span><span>${signed(r.assessedGrowth, 1, ' %')}</span></div>
+            <div class="r"><span>Zwykłe tempo</span><span>${signed(r.usualGrowth, 1, ' %')}</span></div>
+            <div class="r"><span>Odchylenie</span><span>${signed(r.excessGrowth, 1, ' pp')}</span></div>
+            <div class="r"><span>Na tle konsumpcji</span><span>${signed(r.relativeExcess, 1, ' pp')}</span></div>` : ''),
             ev.clientX - b.left + box.scrollLeft, ev.clientY - b.top);
         });
         g.addEventListener('mouseleave', () => t.hide());
@@ -330,11 +292,72 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-r
   countries.forEach(c => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = c;
     b.addEventListener('click', () => { current = c; render(); }); filters.appendChild(b); });
 
+  // ---------- kategorie wydatków ----------
+  const CATS = [
+    ['culture', 'Kultura (w tym kino)', true], ['personalCare', 'Kosmetyki i higiena', true], ['restaurants', 'Gastronomia', true],
+    ['cars', 'Samochody', false], ['holidays', 'Wycieczki zorganizowane', false]];
+  const catValue = (r, k) => k === 'culture' ? (r.country === 'WLD' ? null : r.excessGrowth) : r.categoryExcess[k];
+  const median = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1;
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const slowRows = R.filter(r => r.slowdown && !r.pandemic && r.effect !== 'WOJNA' && r.country !== 'WLD');
+
+  // ---------- wydarzenia ----------
+  (function events() {
+    const LABEL = {KRYZYS_FINANSOWY: 'Kryzys finansowy', KRYZYS_STREFY_EURO: 'Kryzys strefy euro',
+      WSTRZAS_2001: 'Wstrząs 2001–2002', WOJNA_I_ENERGIA: 'Wojna w Ukrainie i energia'};
+    const groups = Object.entries(LABEL).map(([k, label]) => [label, slowRows.filter(r => r.eventType === k)]);
+    groups.push(['Pozostałe spowolnienia', slowRows.filter(r => !r.eventType)], ['Razem', slowRows]);
+    const med = (rows, f) => signed(median(rows.map(f).filter(x => x != null)), 1, ' pp');
+    const head = ['Wydarzenie', 'Lat z oceną', 'Tak', 'Częściowy', 'Nie', 'Udział „tak”', 'Małe przyj.', 'Duże zakupy', 'Samochody'];
+    document.getElementById('events').innerHTML =
+      '<thead><tr>' + head.map((h, i) => `<th class="${i ? '' : 't'}">${h}</th>`).join('') + '</tr></thead><tbody>' +
+      groups.filter(([, rows]) => rows.length).map(([label, rows]) => {
+        const n = k => rows.filter(r => r.effect === k).length, total = n('TAK') + n('CZESCIOWY') + n('NIE');
+        const cells = [total, n('TAK'), n('CZESCIOWY'), n('NIE'), total ? Math.round(100 * n('TAK') / total) + '%' : '–',
+          med(rows, r => r.smallExcess), med(rows, r => r.bigExcess), med(rows, r => r.categoryExcess.cars)];
+        return `<tr><td class="t">${esc(label)}</td>${cells.map(x => `<td>${x}</td>`).join('')}</tr>`;
+      }).join('') + '</tbody>';
+  })();
+
+  function categoryChart() {
+    const box = document.getElementById('ch-cat'); box.innerHTML = '';
+    const series = [
+      {name: current, color: 'var(--series-1)', rows: slowRows.filter(r => r.country === current)},
+      {name: 'Wszystkie kraje', color: 'var(--series-2)', rows: slowRows}];
+    document.getElementById('cat-legend').innerHTML = series.map(s =>
+      `<span><i class="sq" style="background:${s.color}"></i>${esc(s.name)}</span>`).join('');
+    const data = CATS.map(([k, label, small]) => ({label, small, values: series.map(s => {
+      const v = s.rows.map(r => catValue(r, k)).filter(x => x != null); return {y: median(v), n: v.length}; })}));
+    const all = data.flatMap(d => d.values.map(v => v.y).filter(v => v != null));
+    if (!all.length) { box.innerHTML = '<div class="empty">Brak danych.</div>'; return; }
+    const span = Math.max(1, ...all.map(Math.abs)), step = niceStep(span / 3), top = Math.ceil(span / step) * step;
+    const W = 1100, left = 200, right = 20, row = 46, H = data.length * row + 34;
+    const X = v => left + (v + top) / (2 * top) * (W - left - right);
+    const svg = el('svg', {viewBox: `0 0 ${W} ${H}`}, box);
+    for (let v = -top; v <= top + 1e-9; v += step) {
+      el('line', {x1: X(v), x2: X(v), y1: 4, y2: H - 28, stroke: Math.abs(v) < 1e-9 ? 'var(--axis)' : 'var(--grid)'}, svg);
+      el('text', {x: X(v), y: H - 10, 'text-anchor': 'middle'}, svg).textContent = signed(v, step < 1 ? 1 : 0, ' pp');
+    }
+    data.forEach((d, i) => {
+      const y = 6 + i * row;
+      el('text', {x: 0, y: y + 14, style: 'font-weight:600;fill:var(--text-primary)'}, svg).textContent = d.label;
+      el('text', {x: 0, y: y + 29}, svg).textContent = d.small ? 'mała przyjemność' : 'duży zakup';
+      d.values.forEach((v, j) => {
+        const yy = y + 2 + j * 18;
+        if (v.y == null) { el('text', {x: X(0) + 6, y: yy + 12}, svg).textContent = 'brak danych'; return; }
+        const bar = el('rect', {x: Math.min(X(0), X(v.y)), y: yy, width: Math.max(1, Math.abs(X(v.y) - X(0))), height: 16, rx: 3, fill: series[j].color}, svg);
+        el('title', {}, bar).textContent = `${series[j].name}: ${signed(v.y, 1, ' pp')} (lat spowolnienia: ${v.n})`;
+        el('text', {x: v.y < 0 ? X(v.y) - 5 : X(v.y) + 5, y: yy + 12, 'text-anchor': v.y < 0 ? 'end' : 'start', style: 'fill:var(--text-primary)'}, svg).textContent = signed(v.y, 1);
+      });
+    });
+  }
+
   const COLS = [
     ['year', 'Rok'], ['country', 'Kraj'], ['effect', 'Ocena', 't'], ['inflation', 'Inflacja %'], ['unemployment', 'Bezrob. %'],
     ['unemploymentChange', 'Bezrob. zm. pp'], ['gdp', 'PKB %'], ['gdpPc', 'PKB/os. %'], ['consumptionPc', 'Konsumpcja/os. %'],
     ['cultureReal', 'Kultura/os. EUR2020'], ['cultureGrowth', 'Kultura zm. %'], ['cultureShare', 'Udział kultury %'],
-    ['boxOfficeReal', 'Box office mld USD2010'], ['boxOfficeGrowth', 'Box office zm. %'], ['topMovie', 'Top film', 't'], ['imputed', 'Uzupełnione', 't']];
+    ['usualGrowth', 'Zwykłe tempo %'], ['excessGrowth', 'Odchylenie pp'], ['smallExcess', 'Małe przyj. pp'], ['bigExcess', 'Duże zakupy pp'],
+    ['eventName', 'Wydarzenie', 't'], ['boxOfficeReal', 'Box office mld USD2010'], ['boxOfficeGrowth', 'Box office zm. %'], ['topMovie', 'Top film', 't'], ['imputed', 'Uzupełnione', 't']];
 
   function render() {
     [...filters.querySelectorAll('.chip')].forEach(b => b.setAttribute('aria-pressed', b.textContent === current));
@@ -347,6 +370,10 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-r
     chart('ch-unemp', {series: [{name: 'Bezrobocie', color: 'var(--series-1)', values: v('unemployment')}], unit: ' %', zero: true, bandsFrom: bands});
     chart('ch-box', {series: [{name: 'Box office', color: 'var(--series-1)',
       values: rows.map(r => ({x: r.year, y: r.boxOfficeReal == null ? null : r.boxOfficeReal / 1e9, extra: r.topMovie ? 'Top: ' + r.topMovie : ''}))}], unit: ' mld $', digits: 2, bandsFrom: bands});
+    categoryChart();
+    const calm = f => rows.map(r => ({x: r.year, y: r.pandemic || r.effect === 'WOJNA' ? null : r[f]}));
+    chart('ch-signal', {series: [{name: 'Małe przyjemności', color: 'var(--series-1)', values: calm('smallExcess')},
+                                 {name: 'Duże zakupy', color: 'var(--series-2)', values: calm('bigExcess')}], unit: ' pp', bandsFrom: bands});
     document.getElementById('table-sub').textContent = `${current}: ${rows.length} wierszy. Pełne dane (wszystkie kraje) są w pliku CSV.`;
     document.getElementById('tbl').innerHTML =
       '<thead><tr>' + COLS.map(c => `<th class="${c[2] || ''}">${c[1]}</th>`).join('') + '</tr></thead><tbody>' +

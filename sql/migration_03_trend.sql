@@ -1,0 +1,13 @@
+-- Uruchom raz, jesli tabela juz istnieje (po migration_02_efekt_szminki.sql).
+ALTER TABLE EFEKT_SZMINKI_ANALIZA ADD (
+    OCENIANY_WZROST_PROC           NUMBER(14, 4),
+    ZWYKLY_WZROST_PROC             NUMBER(14, 4),
+    ODCHYLENIE_PP                  NUMBER(14, 4),
+    ODCHYLENIE_WZGL_KONSUMPCJI_PP  NUMBER(14, 4),
+    MALE_PRZYJEMNOSCI_ODCH_PP      NUMBER(14, 4),
+    DUZE_ZAKUPY_ODCH_PP            NUMBER(14, 4),
+    SAMOCHODY_WZROST_PROC          NUMBER(14, 4),
+    WYCIECZKI_WZROST_PROC          NUMBER(14, 4),
+    HIGIENA_KOSMETYKI_WZROST_PROC  NUMBER(14, 4),
+    GASTRONOMIA_WZROST_PROC        NUMBER(14, 4)
+);

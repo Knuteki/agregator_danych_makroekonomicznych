@@ -3,6 +3,8 @@ package com.agregator.model;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -48,6 +50,20 @@ public class AgregatedRecord {
     private Boolean economicSlowdown;
     private String lipstickBasis;
     private LipstickEffect lipstickEffect;
+    // --- Porownanie ze zwyklym tempem i z innymi wydatkami ---
+    private BigDecimal assessedGrowthPct;
+    private BigDecimal usualGrowthPct;
+    private BigDecimal excessGrowthPp;
+    private BigDecimal relativeExcessPp;
+    private BigDecimal smallPleasuresExcessPp;
+    private BigDecimal bigPurchasesExcessPp;
+    private final Map<SpendingCategory, BigDecimal> categoryRealPerCapita = new EnumMap<>(SpendingCategory.class);
+    private final Map<SpendingCategory, BigDecimal> categoryGrowth = new EnumMap<>(SpendingCategory.class);
+    private final Map<SpendingCategory, BigDecimal> categoryExcess = new EnumMap<>(SpendingCategory.class);
+
+    private EventType eventType;
+    private String eventName;
+
     private Set<String> imputedFields = Set.of();
 
     private LocalDateTime createdAt;
@@ -160,6 +176,36 @@ public class AgregatedRecord {
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public BigDecimal getAssessedGrowthPct() { return assessedGrowthPct; }
+    public void setAssessedGrowthPct(BigDecimal assessedGrowthPct) { this.assessedGrowthPct = assessedGrowthPct; }
+
+    public BigDecimal getUsualGrowthPct() { return usualGrowthPct; }
+    public void setUsualGrowthPct(BigDecimal usualGrowthPct) { this.usualGrowthPct = usualGrowthPct; }
+
+    public BigDecimal getExcessGrowthPp() { return excessGrowthPp; }
+    public void setExcessGrowthPp(BigDecimal excessGrowthPp) { this.excessGrowthPp = excessGrowthPp; }
+
+    public BigDecimal getRelativeExcessPp() { return relativeExcessPp; }
+    public void setRelativeExcessPp(BigDecimal relativeExcessPp) { this.relativeExcessPp = relativeExcessPp; }
+
+    public BigDecimal getSmallPleasuresExcessPp() { return smallPleasuresExcessPp; }
+    public void setSmallPleasuresExcessPp(BigDecimal smallPleasuresExcessPp) { this.smallPleasuresExcessPp = smallPleasuresExcessPp; }
+
+    public BigDecimal getBigPurchasesExcessPp() { return bigPurchasesExcessPp; }
+    public void setBigPurchasesExcessPp(BigDecimal bigPurchasesExcessPp) { this.bigPurchasesExcessPp = bigPurchasesExcessPp; }
+
+    public EventType getEventType() { return eventType; }
+    public void setEventType(EventType eventType) { this.eventType = eventType; }
+
+    public String getEventName() { return eventName; }
+    public void setEventName(String eventName) { this.eventName = eventName; }
+
+    public Map<SpendingCategory, BigDecimal> getCategoryRealPerCapita() { return categoryRealPerCapita; }
+
+    public Map<SpendingCategory, BigDecimal> getCategoryGrowth() { return categoryGrowth; }
+
+    public Map<SpendingCategory, BigDecimal> getCategoryExcess() { return categoryExcess; }
 
     // ----------------------------------------------------------------
     // equals / hashCode – klucz: rok + kraj (jeden rekord per rok per kraj)

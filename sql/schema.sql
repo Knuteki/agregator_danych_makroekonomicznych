@@ -40,6 +40,22 @@ CREATE TABLE EFEKT_SZMINKI_ANALIZA (
     EFEKT_SZMINKI              VARCHAR2(20),
     POLA_UZUPELNIONE           VARCHAR2(100),
 
+    -- Wydarzenia (events.csv)
+    RODZAJ_WYDARZENIA          VARCHAR2(30),
+    WYDARZENIE                 VARCHAR2(300),
+
+    -- Porownanie ze zwyklym tempem i z innymi wydatkami
+    OCENIANY_WZROST_PROC           NUMBER(14, 4),
+    ZWYKLY_WZROST_PROC             NUMBER(14, 4),
+    ODCHYLENIE_PP                  NUMBER(14, 4),
+    ODCHYLENIE_WZGL_KONSUMPCJI_PP  NUMBER(14, 4),
+    MALE_PRZYJEMNOSCI_ODCH_PP      NUMBER(14, 4),
+    DUZE_ZAKUPY_ODCH_PP            NUMBER(14, 4),
+    SAMOCHODY_WZROST_PROC          NUMBER(14, 4),
+    WYCIECZKI_WZROST_PROC          NUMBER(14, 4),
+    HIGIENA_KOSMETYKI_WZROST_PROC  NUMBER(14, 4),
+    GASTRONOMIA_WZROST_PROC        NUMBER(14, 4),
+
     -- Metadane ETL
     DATA_ZALADOWANIA     DATE DEFAULT SYSDATE,  -- Timestamp pierwszego INSERT
     DATA_AKTUALIZACJI    DATE,                  -- Timestamp ostatniego UPDATE

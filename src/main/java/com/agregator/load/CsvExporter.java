@@ -1,6 +1,7 @@
 package com.agregator.load;
 
 import com.agregator.model.AgregatedRecord;
+import com.agregator.model.SpendingCategory;
 import com.opencsv.CSVWriter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -57,6 +58,18 @@ public class CsvExporter {
         "economic_slowdown",
         "lipstick_basis",
         "lipstick_effect",
+        "assessed_growth_pct",
+        "usual_growth_pct",
+        "excess_growth_pp",
+        "relative_excess_pp",
+        "small_pleasures_excess_pp",
+        "big_purchases_excess_pp",
+        "cars_growth_pct",
+        "holidays_growth_pct",
+        "personal_care_growth_pct",
+        "restaurants_growth_pct",
+        "event_type",
+        "event_name",
         "imputed_fields",
         "created_at"
         };
@@ -155,6 +168,18 @@ public class CsvExporter {
             safe(r.getEconomicSlowdown()),
             safe(r.getLipstickBasis()),
             safe(r.getLipstickEffect()),
+            safe(r.getAssessedGrowthPct()),
+            safe(r.getUsualGrowthPct()),
+            safe(r.getExcessGrowthPp()),
+            safe(r.getRelativeExcessPp()),
+            safe(r.getSmallPleasuresExcessPp()),
+            safe(r.getBigPurchasesExcessPp()),
+            safe(r.getCategoryGrowth().get(SpendingCategory.CARS)),
+            safe(r.getCategoryGrowth().get(SpendingCategory.HOLIDAYS)),
+            safe(r.getCategoryGrowth().get(SpendingCategory.PERSONAL_CARE)),
+            safe(r.getCategoryGrowth().get(SpendingCategory.RESTAURANTS)),
+            safe(r.getEventType()),
+            safe(r.getEventName()),
             String.join("|", r.getImputedFields()),
             r.getCreatedAt() != null ? r.getCreatedAt().toString() : ""
         };
