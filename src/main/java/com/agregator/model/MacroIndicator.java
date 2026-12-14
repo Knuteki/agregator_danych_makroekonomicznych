@@ -18,13 +18,13 @@ public class MacroIndicator {
 
     private Integer year;
     private String countryCode;
-    private BigDecimal inflationRate;      // CPI inflation, % rocznie
-    private BigDecimal unemploymentRate;   // % sily roboczej
-    private BigDecimal gdpGrowthRate;      // realny wzrost PKB, %
-    private BigDecimal gdpPerCapitaGrowth; // realny wzrost PKB na osobe, %
-    private BigDecimal consumptionPerCapitaGrowth; // realny wzrost konsumpcji prywatnej na osobe, %
-    private BigDecimal population; // liczba ludnosci
-    private final Set<String> imputedFields = new TreeSet<>(); // pola uzupelnione srednia
+    private BigDecimal inflationRate;
+    private BigDecimal unemploymentRate;
+    private BigDecimal gdpGrowthRate;
+    private BigDecimal gdpPerCapitaGrowth;
+    private BigDecimal consumptionPerCapitaGrowth;
+    private BigDecimal population;
+    private final Set<String> imputedFields = new TreeSet<>();
 
     // ----------------------------------------------------------------
     // Konstruktory

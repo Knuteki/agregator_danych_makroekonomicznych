@@ -86,14 +86,12 @@ public class LipstickAnalyzer {
     }
 
     private void addChanges(AgregatedRecord r, AgregatedRecord prev) {
-        // Wartosc uzupelniona srednia nie moze udawac wzrostu lub spadku bezrobocia
         if (!r.getImputedFields().contains("unemployment")
                 && !prev.getImputedFields().contains("unemployment")) {
             r.setUnemploymentChange(minus(r.getUnemploymentRate(), prev.getUnemploymentRate()));
         }
         r.setCultureRealGrowthPct(growth(r.getCultureRealPerCapitaEUR(), prev.getCultureRealPerCapitaEUR()));
         r.setCultureShareChange(minus(r.getCultureSharePct(), prev.getCultureSharePct()));
-        // Suma 10 filmow nie jest porownywalna z suma np. 9
         if (hasMovies(r) && r.getMoviesCount().equals(prev.getMoviesCount())) {
             r.setBoxOfficeRealGrowthPct(growth(r.getBoxOfficeRealUSD(), prev.getBoxOfficeRealUSD()));
         }

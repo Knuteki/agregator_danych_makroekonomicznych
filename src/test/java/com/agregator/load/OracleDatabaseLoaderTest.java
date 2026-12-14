@@ -52,7 +52,6 @@ class OracleDatabaseLoaderTest {
             assertNull(rs.getString("EFEKT_SZMINKI"));
             assertFalse(rs.next(), "UPSERT nie moze dublowac wierszy");
 
-            // blad drugiego rekordu cofa takze pierwszy
             AgregatedRecord bad = record("ZA_DLUGI_KOD");
             assertThrows(RuntimeException.class, () -> loader.loadRecords(List.of(record("DE"), bad)));
             ResultSet n = c.createStatement().executeQuery("SELECT COUNT(*) FROM EFEKT_SZMINKI_ANALIZA");

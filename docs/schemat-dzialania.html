@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Schemat działania agregatora</title>
+<style>
+body{margin:0;background:#0d1117;color:#e5e7eb;font-family:-apple-system,system-ui,sans-serif}
+header{padding:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+button{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:8px 14px;font-size:14px;cursor:pointer}
+#d{overflow-x:auto;padding:16px;text-align:center}#d svg{display:inline-block}
+</style></head><body>
+<header><strong>Schemat działania agregatora danych</strong>
+<button onclick="dl('svg')">Pobierz SVG</button><button onclick="dl('png')">Pobierz PNG</button></header>
+<div id="d"><pre class="mermaid">
+flowchart TD
+    START(["START:&lt;br&gt;Uruchomienie programu"])
+    CFG[/"Wczytanie ustawień z pliku config.properties&lt;br&gt;oraz klucza TMDB i hasła do bazy&lt;br&gt;z ustawień komputera"/]
+    CLI[/"Odczytanie opcji podanych przy uruchomieniu:&lt;br&gt;zakres lat i lista krajów"/]
+    OKCFG{"Czy ustawienia&lt;br&gt;są poprawne?"}
+    ERRCFG[/"Zapisz informację&lt;br&gt;o błędnych ustawieniach"/]
+    ENDCFG(["KONIEC:&lt;br&gt;Błędne ustawienia"])
+    PREP["Przygotowanie listy lat&lt;br&gt;(dodatkowo rok wcześniej,&lt;br&gt;potrzebny do porównań)"]
+
+    WB[/"Pobranie danych gospodarczych&lt;br&gt;z Banku Światowego: inflacja,&lt;br&gt;bezrobocie, PKB, wydatki ludzi,&lt;br&gt;liczba mieszkańców"/]
+    CPI[/"Pobranie wskaźnika&lt;br&gt;cen w USA z Banku&lt;br&gt;Światowego"/]
+    TM1[/"Pobranie listy 10 filmów&lt;br&gt;z największym przychodem&lt;br&gt;w każdym roku z bazy TMDB"/]
+    WWB["Czekanie na&lt;br&gt;odpowiedź serwera"]
+    WCPI["Czekanie na&lt;br&gt;odpowiedź serwera"]
+    TM2[/"Pobranie szczegółów&lt;br&gt;każdego filmu: tytuł&lt;br&gt;i przychód w USD"/]
+    WTM["Czekanie na&lt;br&gt;odpowiedź serwera"]
+    CODES["Odczytanie kodów krajów&lt;br&gt;z odpowiedzi Banku Światowego"]
+    EU[/"Pobranie z Eurostatu wydatków&lt;br&gt;ludzi na kulturę (kino, teatr,&lt;br&gt;koncerty, muzea)"/]
+    WEU["Czekanie na&lt;br&gt;odpowiedź serwera"]
+
+    ALL["Oczekiwanie na komplet&lt;br&gt;danych ze wszystkich źródeł&lt;br&gt;(nieudane zapytanie program&lt;br&gt;ponawia, maksymalnie 6 razy)"]
+    OKDATA{"Czy udało się&lt;br&gt;pobrać wszystkie&lt;br&gt;dane?"}
+    ERRDATA[/"Zapisz informację o błędzie&lt;br&gt;(poprzedni plik CSV&lt;br&gt;zostaje bez zmian)"/]
+    ENDDATA(["KONIEC:&lt;br&gt;Błąd pobierania danych"])
+
+    CLEAN1["Porządkowanie danych gospodarczych:&lt;br&gt;usunięcie powtórzeń i wartości&lt;br&gt;nierealnych (inflacja ponad 1000%)"]
+    FILL["Uzupełnienie brakujących wartości&lt;br&gt;średnią z danego kraju&lt;br&gt;i oznaczenie, które pola uzupełniono"]
+    CLEAN2["Porządkowanie danych o filmach:&lt;br&gt;usunięcie powtórzeń oraz filmów&lt;br&gt;bez przychodu lub bez tytułu"]
+    MERGE["Połączenie danych gospodarczych&lt;br&gt;i filmowych według roku: suma przychodów&lt;br&gt;10 filmów, najlepszy film i jego przychód"]
+    CULT["Obliczenie wydatków na kulturę&lt;br&gt;na jednego mieszkańca i ich części&lt;br&gt;we wszystkich wydatkach"]
+    REAL["Przeliczenie przychodów filmów&lt;br&gt;na ceny z 2010 roku&lt;br&gt;(bez wpływu wzrostu cen w USA)"]
+    DIFF["Obliczenie zmian&lt;br&gt;w porównaniu&lt;br&gt;z poprzednim rokiem"]
+
+    NEXT["Wybranie kolejnego&lt;br&gt;kraju i roku do oceny"]
+    PAN{"Czy to rok pandemii&lt;br&gt;2020–2022?"}
+    SLOW{"Czy było spowolnienie gospodarki?&lt;br&gt;(spadek wydatków ludzi lub PKB&lt;br&gt;na mieszkańca albo wzrost bezrobocia&lt;br&gt;o co najmniej 0,5 punktu)"}
+    UP{"Czy wydatki na kulturę&lt;br&gt;na mieszkańca realnie wzrosły?&lt;br&gt;(dla całego świata:&lt;br&gt;przychody kin)"}
+    SHARE{"Czy kultura zajęła&lt;br&gt;większą część wydatków&lt;br&gt;niż rok wcześniej?"}
+    R_PAN["Wynik:&lt;br&gt;PANDEMIA"]
+    R_NOSLOW["Wynik:&lt;br&gt;BRAK_SPOWOLNIENIA"]
+    R_NODATA["Wynik:&lt;br&gt;BRAK_DANYCH"]
+    R_TAK["Wynik: TAK&lt;br&gt;(efekt szminki)"]
+    R_CZESC["Wynik:&lt;br&gt;CZESCIOWY"]
+    R_NIE["Wynik:&lt;br&gt;NIE"]
+    MORE{"Czy ocenione są&lt;br&gt;wszystkie kraje i lata?"}
+
+    DROP["Usunięcie dodatkowego roku&lt;br&gt;użytego tylko do porównań"]
+    ANY{"Czy są dane&lt;br&gt;do zapisania?"}
+    WARN[/"Zapisz ostrzeżenie&lt;br&gt;o braku danych"/]
+    ENDEMPTY(["KONIEC:&lt;br&gt;Brak danych"])
+
+    DBQ{"Czy zapisywać do bazy?&lt;br&gt;(ustawienie skip.database)"}
+    DBCON[/"Połączenie z bazą&lt;br&gt;danych Oracle SQL"/]
+    DBSAVE[/"Zbiorczy zapis danych do tabeli:&lt;br&gt;nowe wiersze są dodawane,&lt;br&gt;istniejące aktualizowane"/]
+    DBOK{"Czy zapis do bazy&lt;br&gt;się udał?"}
+    DBUNDO["Cofnięcie zmian w bazie&lt;br&gt;i zapamiętanie błędu"]
+    CSV[/"Zapis wyników do pliku CSV&lt;br&gt;(najpierw do pliku tymczasowego,&lt;br&gt;potem zamiana starego pliku)"/]
+    AIQ{"Czy analiza AI jest włączona&lt;br&gt;i jest klucz API?"}
+    AIRUN["Wysłanie tabeli z wynikami&lt;br&gt;do modelu Claude (AI)"]
+    AIOK{"Czy AI zwróciło&lt;br&gt;raport?"}
+    DASH[/"Utworzenie dashboardu HTML:&lt;br&gt;wykresy, tabela&lt;br&gt;i raport AI, jeśli powstał"/]
+    SAVEOK{"Czy wystąpił&lt;br&gt;błąd zapisu?"}
+    ENDSAVE(["KONIEC:&lt;br&gt;Błąd zapisu"])
+    SUM[/"Wyświetlenie podsumowania&lt;br&gt;i lat z oceną efektu szminki"/]
+    ENDOK(["KONIEC:&lt;br&gt;Sukces"])
+
+    START --&gt; CFG --&gt; CLI --&gt; OKCFG
+    OKCFG -- Nie --&gt; ERRCFG --&gt; ENDCFG
+    OKCFG -- Tak --&gt; PREP
+    PREP --&gt; WB &amp; CPI &amp; TM1
+    WB --&gt; WWB --&gt; CODES --&gt; EU --&gt; WEU --&gt; ALL
+    CPI --&gt; WCPI --&gt; ALL
+    TM1 --&gt; TM2 --&gt; WTM --&gt; ALL
+    ALL --&gt; OKDATA
+    OKDATA -- Nie --&gt; ERRDATA --&gt; ENDDATA
+    OKDATA -- Tak --&gt; CLEAN1 --&gt; FILL --&gt; CLEAN2 --&gt; MERGE --&gt; CULT --&gt; REAL --&gt; DIFF --&gt; NEXT --&gt; PAN
+    PAN -- Tak --&gt; R_PAN
+    PAN -- Nie --&gt; SLOW
+    SLOW -- Nie --&gt; R_NOSLOW
+    SLOW -- Brak danych --&gt; R_NODATA
+    SLOW -- Tak --&gt; UP
+    UP -- Tak --&gt; R_TAK
+    UP -- Brak danych --&gt; R_NODATA
+    UP -- Nie --&gt; SHARE
+    SHARE -- Tak --&gt; R_CZESC
+    SHARE -- Nie --&gt; R_NIE
+    SHARE -- Brak danych --&gt; R_NODATA
+    R_PAN &amp; R_NOSLOW &amp; R_NODATA &amp; R_TAK &amp; R_CZESC &amp; R_NIE --&gt; MORE
+    MORE -- Nie --&gt; NEXT
+    MORE -- Tak --&gt; DROP --&gt; ANY
+    ANY -- Nie --&gt; WARN --&gt; ENDEMPTY
+    ANY -- Tak --&gt; DBQ
+    DBQ -- Tak --&gt; DBCON --&gt; DBSAVE --&gt; DBOK
+    DBOK -- Nie --&gt; DBUNDO --&gt; CSV
+    DBOK -- Tak --&gt; CSV
+    DBQ -- Nie --&gt; CSV
+    CSV --&gt; AIQ
+    AIQ -- Tak --&gt; AIRUN --&gt; AIOK
+    AIQ -- Nie --&gt; DASH
+    AIOK -- Tak --&gt; DASH
+    AIOK -- Nie --&gt; DASH
+    DASH --&gt; SAVEOK
+    SAVEOK -- Tak --&gt; ENDSAVE
+    SAVEOK -- Nie --&gt; SUM --&gt; ENDOK
+
+    classDef term fill:#ffffff,stroke:#1f2937,stroke-width:2px,color:#111827
+    classDef termErr fill:#000000,stroke:#9ca3af,stroke-width:2px,color:#ffffff
+    classDef box fill:#ffffff,stroke:#1f2937,stroke-width:1px,color:#111827
+    class START,ENDOK term
+    class ENDCFG,ENDDATA,ENDEMPTY,ENDSAVE termErr
+    class CFG,CLI,ERRCFG,PREP,WB,CPI,TM1,WWB,WCPI,TM2,WTM,CODES,EU,WEU,ALL,ERRDATA,CLEAN1,FILL,CLEAN2,MERGE,CULT,REAL,DIFF,NEXT,R_PAN,R_NOSLOW,R_NODATA,R_TAK,R_CZESC,R_NIE,DROP,WARN,DBCON,DBSAVE,DBUNDO,CSV,AIRUN,DASH,SUM box
+    class OKCFG,OKDATA,PAN,SLOW,UP,SHARE,MORE,ANY,DBQ,DBOK,AIQ,AIOK,SAVEOK box
+</pre></div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+mermaid.initialize({startOnLoad:true,theme:'dark',flowchart:{useMaxWidth:false,htmlLabels:false,curve:'basis',nodeSpacing:40,rankSpacing:45},
+  themeVariables:{fontSize:'15px',lineColor:'#d1d5db',edgeLabelBackground:'#4b5563'}});
+function dl(kind){
+  const svg=document.querySelector('#d svg'); if(!svg) return;
+  const xml=new XMLSerializer().serializeToString(svg);
+  const name='schemat-dzialania.'+kind;
+  if(kind==='svg'){save(new Blob([xml],{type:'image/svg+xml'}),name);return;}
+  const r=svg.getBoundingClientRect(),s=2,img=new Image();
+  img.onload=()=>{const c=document.createElement('canvas');c.width=r.width*s;c.height=r.height*s;
+    const g=c.getContext('2d');g.fillStyle='#0d1117';g.fillRect(0,0,c.width,c.height);g.scale(s,s);g.drawImage(img,0,0,r.width,r.height);
+    c.toBlob(b=>save(b,name));};
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);
+}
+function save(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();}
+</script></body></html>

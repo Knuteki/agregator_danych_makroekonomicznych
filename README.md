@@ -47,6 +47,9 @@ flowchart TD
     subgraph L ["LOAD"]
         DB[("Oracle SQL\nEFEKT_SZMINKI_ANALIZA\nBatch MERGE INTO")]
         CSV[("efekt_szminki_output.csv\nOpenCSV")]
+        AI["AiAnalyst\nClaude (Anthropic API)"]
+        DASH[("dashboard_efekt_szminki.html\nwykresy + raport AI")]
+        AI --> DASH
     end
 ```
 
@@ -67,9 +70,14 @@ src/main/java/com/agregator/
 │   ├── DataCleaner.java           # Deduplication, imputation, outlier removal
 │   ├── LipstickAnalyzer.java      # Wskaźniki i ocena efektu szminki
 │   └── DataMerger.java            # Merge makro + filmy wg klucza roku
+├── analysis/
+│   ├── AiAnalyst.java             # Analiza danych przez Claude (Anthropic Java SDK)
+│   ├── AiReport.java              # Struktura raportu AI (werdykt, wnioski, lata)
+│   └── AiAnalysis.java            # Raport + model + zużyte tokeny
 ├── load/
 │   ├── OracleDatabaseLoader.java  # JDBC Batch UPSERT (MERGE INTO Oracle)
-│   └── CsvExporter.java           # Eksport do .csv (OpenCSV)
+│   ├── CsvExporter.java           # Eksport do .csv (OpenCSV)
+│   └── DashboardGenerator.java    # Dashboard HTML (jeden plik, działa offline)
 └── model/
     ├── MacroIndicator.java        # POJO: dane makroekonomiczne
     ├── MovieData.java             # POJO: dane filmowe z TMDB
@@ -78,6 +86,8 @@ src/main/java/com/agregator/
 src/test/java/com/agregator/
 ├── CliArgsTest.java               # argumenty CLI
 ├── extract/ApiClientsTest.java    # klienci API na lokalnym serwerze HTTP
+├── analysis/AiAnalystTest.java    # klient AI na lokalnym serwerze HTTP (bez klucza)
+├── load/DashboardGeneratorTest.java # dashboard: dane, escapowanie, brak AI
 ├── load/CsvExporterTest.java      # format CSV
 └── transform/
     ├── DataCleanerTest.java       # czyszczenie danych
@@ -85,6 +95,7 @@ src/test/java/com/agregator/
 
 src/main/resources/
 ├── config.properties              # Konfiguracja (klucz API, URL Oracle, ścieżki)
+├── dashboard/template.html        # Szablon dashboardu (dane wstrzykiwane jako JSON)
 └── logback.xml                    # Logowanie (konsola + plik rotacyjny 10MB/30dni)
 
 sql/
@@ -146,6 +157,44 @@ sqlplus system/oracle@localhost:1521:XE @sql/schema.sql
 ```
 
 Jeśli tabela już istnieje, zamiast tego uruchom raz kolejno `sql/migration_01_top_film_przychod.sql` i `sql/migration_02_efekt_szminki.sql`.
+
+---
+
+### 3. Analiza AI i dashboard *(opcjonalne AI)*
+
+Po zapisie CSV program wysyła tabelę z wynikami do modelu **Claude** (`claude-opus-5-5`)
+i dostaje raport: ogólny werdykt, wnioski dla każdego kraju, kluczowe lata,
+ograniczenia danych i propozycje dalszej analizy. Następnie generuje
+**dashboard HTML** (`dashboard_efekt_szminki.html`) – jeden plik, który otwierasz
+w przeglądarce, bez internetu:
+
+- werdykt AI i podsumowanie,
+- kafelki z liczbą lat z efektem TAK / CZĘŚCIOWY / NIE,
+- mapa „kraj × rok” z oceną reguł (najedź, aby zobaczyć liczby),
+- wykresy dla wybranego kraju: wydatki na kulturę vs konsumpcja, PKB na osobę,
+  bezrobocie, światowy box office (lata spowolnienia i pandemii zaznaczone pasami),
+- wnioski AI w szczegółach i tabela z danymi.
+
+Klucz API podajesz **tylko** jako zmienną środowiskową (nigdy w `config.properties`):
+
+```bash
+export ANTHROPIC_API_KEY=...   # albo: ant auth login
+```
+
+W IntelliJ: *Run → Edit Configurations → Environment variables* →
+`ANTHROPIC_API_KEY=...` (opcja „Store as project file” odznaczona).
+Bez klucza program działa normalnie – dashboard powstaje bez sekcji AI.
+
+```properties
+ai.enabled=true              # false = pomiń AI
+ai.model=claude-opus-5-5
+ai.effort=high               # low | medium | high | xhigh | max
+dashboard.path=dashboard_efekt_szminki.html
+```
+
+Jedno uruchomienie analizy to szacunkowo 10–20 tys. tokenów wejścia i kilka–kilkanaście tysięcy wyjścia
+(przy cenniku Opus 5.5: 4 $ / 20 $ za mln tokenów – zwykle poniżej 0,50 $; dokładne zużycie widać w dashboardzie). AI może się mylić:
+interpretuje liczby z tabeli, które zawsze możesz sprawdzić w CSV i na wykresach.
 
 ---
 
@@ -226,6 +275,7 @@ Ocena pokazuje współwystępowanie, nie przyczynę. CP096 obejmuje nie tylko ki
 | `JDBC + ojdbc11` | Połączenie z Oracle SQL |
 | `OpenCSV` | Generowanie pliku CSV |
 | `SLF4J + Logback` | Logowanie do konsoli i pliku rotacyjnego |
+| `Anthropic Java SDK` | Analiza AI (Claude, structured outputs) |
 | `JUnit 5` | Testy jednostkowe warstwy Transform |
 | `Maven Shade Plugin` | Budowanie fat-JAR (uber-jar) |
 

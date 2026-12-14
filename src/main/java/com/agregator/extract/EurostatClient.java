@@ -48,7 +48,6 @@ public class EurostatClient implements AutoCloseable {
 
     public CompletableFuture<List<CultureSpending>> fetchAsync(Collection<String> countryCodes,
                                                                int startYear, int endYear) {
-        // geo -> kod ISO; pomijamy agregaty World Bank (np. WLD)
         Map<String, String> geoToIso = countryCodes.stream().distinct()
                 .filter(c -> c.length() == 2)
                 .collect(Collectors.toMap(c -> ISO_TO_GEO.getOrDefault(c, c), c -> c));

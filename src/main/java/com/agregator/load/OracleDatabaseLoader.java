@@ -114,12 +114,12 @@ public class OracleDatabaseLoader {
         int totalAffected = 0;
 
         try (Connection conn = DriverManager.getConnection(jdbcUrl, username, password)) {
-            conn.setAutoCommit(false);  // transakcja manualna
+            conn.setAutoCommit(false);
             try {
                 totalAffected = upsertAll(conn, records);
                 conn.commit();
             } catch (SQLException | RuntimeException e) {
-                conn.rollback(); // Oracle przy close() zatwierdza otwarta transakcje!
+                conn.rollback();
                 throw e;
             }
             log.info("[DB] Zapis zakonczony. Lacznie {} wierszy UPSERT.", totalAffected);
@@ -143,7 +143,6 @@ public class OracleDatabaseLoader {
             for (int i = 0; i < records.size(); i++) {
                 bindParameters(ps, records.get(i));
                 ps.addBatch();
-                // Wykonaj pelna paczke albo ostatnia, niekompletna
                 if ((i + 1) % batchSize == 0 || i == records.size() - 1) {
                     affected += sumCounts(ps.executeBatch());
                     log.debug("[DB] Wykonano {}/{} rekordow", i + 1, records.size());
@@ -172,7 +171,7 @@ public class OracleDatabaseLoader {
     private int sumCounts(int[] counts) {
         int sum = 0;
         for (int c : counts) {
-            sum += (c >= 0) ? c : 1; // SUCCESS_NO_INFO
+            sum += (c >= 0) ? c : 1;
         }
         return sum;
     }

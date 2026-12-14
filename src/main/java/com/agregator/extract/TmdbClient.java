@@ -118,7 +118,7 @@ public class TmdbClient implements AutoCloseable {
     private static <T> CompletableFuture<List<T>> allOf(List<CompletableFuture<T>> futures) {
         return CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]))
                 .thenApply(v -> {
-                    List<T> results = new ArrayList<>(futures.size()); // dopuszcza null-e
+                    List<T> results = new ArrayList<>(futures.size());
                     futures.forEach(f -> results.add(f.join()));
                     return results;
                 });

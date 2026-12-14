@@ -93,7 +93,6 @@ class ApiClientsTest {
     @Test
     void losesNoMoviesWhenRateLimited() {
         Map<String, Boolean> seen = new ConcurrentHashMap<>();
-        // pierwsza proba kazdego zapytania -> 429
         handler = uri -> seen.put(uri, true) == null ? new Reply(429, "") : tmdb(uri);
 
         assertEquals(150, movies(10, java.util.stream.IntStream.range(2005, 2020).boxed().toList()).size());
@@ -158,7 +157,6 @@ class ApiClientsTest {
     void parsesEurostatJsonStat() {
         handler = uri -> {
             assertTrue(uri.contains("geo=EL") && !uri.contains("WLD"), uri);
-            // unit(2) x coicop(2) x geo(1) x time(2); brak indeksu 5 = brak wartosci
             return new Reply(200, "{\"value\":{\"0\":1,\"1\":2,\"2\":10,\"3\":20,\"4\":5,\"6\":7}," +
                     "\"id\":[\"freq\",\"unit\",\"coicop18\",\"geo\",\"time\"],\"size\":[1,2,2,1,2],\"dimension\":{" +
                     dim("freq", "A") + "," + dim("unit", "CP_MEUR", "CLV20_MEUR") + "," +
