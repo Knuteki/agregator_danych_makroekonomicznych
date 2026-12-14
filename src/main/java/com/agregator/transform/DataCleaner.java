@@ -50,7 +50,7 @@ public class DataCleaner {
     public List<MacroIndicator> cleanMacroIndicators(List<MacroIndicator> indicators) {
         log.info("[Cleaner] Czyszczenie {} rekordow makro...", indicators.size());
 
-        // Krok 1: usun duplikaty (equals opiera sie na year + countryCode)
+        // Krok 1: usuwanie duplikatow
         List<MacroIndicator> deduped = indicators.stream()
                 .distinct()
                 .collect(Collectors.toCollection(ArrayList::new));
@@ -59,7 +59,7 @@ public class DataCleaner {
             log.info("[Cleaner] Usunieto {} duplikatow makro", dupCount);
         }
 
-        // Krok 2: usun outliery inflacji (hiperinflacja > 1000%)
+        // Krok 2: usuwanie outlierow inflacji
         List<MacroIndicator> clipped = deduped.stream()
                 .filter(m -> m.getInflationRate() == null
                           || m.getInflationRate().doubleValue() < INFLATION_OUTLIER_THRESHOLD)
@@ -70,7 +70,7 @@ public class DataCleaner {
                     outlierCount, INFLATION_OUTLIER_THRESHOLD);
         }
 
-        // Krok 3: uzupelnij wartosci null srednia (mean imputation)
+        // Krok 3: uzupelnianie brakow srednia
         imputeMacroNulls(clipped);
 
         log.info("[Cleaner] Po czyszczeniu makro: {} rekordow", clipped.size());
@@ -146,7 +146,7 @@ public class DataCleaner {
         log.info("[Cleaner] Czyszczenie {} rekordow filmowych...", movies.size());
 
         List<MovieData> cleaned = movies.stream()
-                .distinct()   // usuwa duplikaty po tmdbId (equals/hashCode)
+                .distinct()
                 .filter(m -> m.getRevenueUSD() != null
                           && m.getRevenueUSD().compareTo(BigDecimal.ZERO) > 0)
                 .filter(m -> m.getTitle() != null && !m.getTitle().isBlank())

@@ -38,7 +38,7 @@ public class CsvExporter {
         "inflation_rate_pct",
         "unemployment_rate_pct",
         "gdp_growth_rate_pct",
-        "top" + topN + "_box_office_usd",  // suma top N filmow, nie przychod jednego filmu
+        "top" + topN + "_box_office_usd",
         "movies_count",
         "top_movie_title",
         "top_movie_revenue_usd",
@@ -62,10 +62,10 @@ public class CsvExporter {
         };
     }
 
-    private final String outputPath;  // np. "efekt_szminki_output.csv"
+    private final String outputPath;
 
     private final CsvFormat format;
-    private final int topN;           // ile filmow sumuje kolumna topN_box_office_usd
+    private final int topN;
 
     public CsvExporter(String outputPath, CsvFormat format, int topN) {
         this.outputPath = outputPath;
@@ -88,7 +88,6 @@ public class CsvExporter {
         Path target = Path.of(outputPath).toAbsolutePath();
         Files.createDirectories(target.getParent());
 
-        // Zapis do pliku tymczasowego i podmiana: blad w trakcie nie niszczy starego CSV
         Path temp = target.resolveSibling(target.getFileName() + ".tmp");
         try {
             writeCsv(temp, records);
@@ -109,19 +108,18 @@ public class CsvExporter {
         try (CSVWriter writer = new CSVWriter(
                 out,
                 format.separator,
-                CSVWriter.DEFAULT_QUOTE_CHARACTER, // cudzyslow '"'
+                CSVWriter.DEFAULT_QUOTE_CHARACTER,
                 CSVWriter.DEFAULT_ESCAPE_CHARACTER,
                 CSVWriter.DEFAULT_LINE_END)) {
 
-            out.write('\uFEFF'); // BOM – Excel rozpoznaje UTF-8
+            out.write('\uFEFF');
             writer.writeNext(headers(topN), false);
 
-            // Zapisz rekordy
             for (AgregatedRecord r : records) {
                 writer.writeNext(toRow(r), false);
             }
 
-            if (writer.checkError()) { // CSVWriter polyka IOException
+            if (writer.checkError()) {
                 throw new IOException("Blad zapisu do " + path, writer.getException());
             }
         }

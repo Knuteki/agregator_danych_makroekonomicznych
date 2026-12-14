@@ -32,14 +32,14 @@ public class WorldBankClient implements AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(WorldBankClient.class);
 
-    private static final String INDICATOR_INFLATION    = "FP.CPI.TOTL.ZG";    // CPI inflation %
-    private static final String INDICATOR_UNEMPLOYMENT = "SL.UEM.TOTL.ZS";    // Unemployment %
-    private static final String INDICATOR_GDP_GROWTH   = "NY.GDP.MKTP.KD.ZG"; // Real GDP growth %
+    private static final String INDICATOR_INFLATION    = "FP.CPI.TOTL.ZG";
+    private static final String INDICATOR_UNEMPLOYMENT = "SL.UEM.TOTL.ZS";
+    private static final String INDICATOR_GDP_GROWTH   = "NY.GDP.MKTP.KD.ZG";
 
-    private static final String INDICATOR_GDP_PC       = "NY.GDP.PCAP.KD.ZG"; // Real GDP per capita growth %
-    private static final String INDICATOR_CONSUMPTION  = "NE.CON.PRVT.PC.KD.ZG"; // Real consumption per capita growth %
+    private static final String INDICATOR_GDP_PC       = "NY.GDP.PCAP.KD.ZG";
+    private static final String INDICATOR_CONSUMPTION  = "NE.CON.PRVT.PC.KD.ZG";
     private static final String INDICATOR_POPULATION   = "SP.POP.TOTL";
-    private static final String INDICATOR_CPI_INDEX    = "FP.CPI.TOTL";       // CPI, 2010 = 100
+    private static final String INDICATOR_CPI_INDEX    = "FP.CPI.TOTL";
 
     private static final String BASE_URL = "https://api.worldbank.org/v2";
     private static final int PER_PAGE = 20_000;
@@ -133,14 +133,12 @@ public class WorldBankClient implements AutoCloseable {
                          Set<String> returnedCodes,
                          BiConsumer<MacroIndicator, BigDecimal> setter) {
         if (root.size() < 2) {
-            // API zwraca blad jako HTTP 200: [ { "message": [ ... ] } ]
             log.warn("[WorldBank] Odpowiedz bez danych: {}",
                     root.path(0).path("message").path(0).path("value").asText("brak opisu"));
             return;
         }
         for (JsonNode entry : root.get(1)) {
             String iso3 = entry.path("countryiso3code").asText("");
-            // World Bank oznacza swiat jako "1W" – uzywamy czytelniejszego WLD
             String iso2 = "WLD".equals(iso3) ? "WLD" : entry.path("country").path("id").asText("");
             int year = entry.path("date").asInt(0);
             if (iso2.isEmpty() || year == 0) continue;

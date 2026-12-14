@@ -11,10 +11,10 @@ import java.util.Locale;
  */
 record CliArgs(int startYear, int endYear, String countries) {
 
-    private static final int MIN_YEAR = 1960; // poczatek danych World Bank
+    private static final int MIN_YEAR = 1960;
 
     static CliArgs parse(String[] args, int currentYear, int defaultStartYear) {
-        int endYear = currentYear - 1; // dane za poprzedni rok sa zwykle kompletne
+        int endYear = currentYear - 1;
         Integer startYear = null;
         String countries = null;
 

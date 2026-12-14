@@ -22,35 +22,35 @@ public class AgregatedRecord {
     private String countryCode;
 
     // --- Wskazniki makroekonomiczne (zrodlo: World Bank API) ---
-    private BigDecimal inflationRate;      // CPI inflation %
-    private BigDecimal unemploymentRate;   // % sily roboczej
-    private BigDecimal gdpGrowthRate;      // realny wzrost PKB %
+    private BigDecimal inflationRate;
+    private BigDecimal unemploymentRate;
+    private BigDecimal gdpGrowthRate;
 
     // --- Dane box-office (zrodlo: TMDB API) ---
-    private BigDecimal totalBoxOfficeUSD;  // suma przychodow top-N filmow w USD
-    private Integer moviesCount;           // liczba filmow uwzglednionych
-    private String topMovieTitle;          // tytul filmu z najwyzszym przychodem
-    private BigDecimal topMovieRevenueUSD; // przychod samego topMovieTitle (null = brak filmow)
+    private BigDecimal totalBoxOfficeUSD;
+    private Integer moviesCount;
+    private String topMovieTitle;
+    private BigDecimal topMovieRevenueUSD;
 
     // --- Analiza efektu szminki (LipstickAnalyzer) ---
-    private BigDecimal gdpPerCapitaGrowth; // realny wzrost PKB na osobe, %
-    private BigDecimal consumptionPerCapitaGrowth; // realny wzrost konsumpcji prywatnej na osobe, %
-    private BigDecimal population; // liczba ludnosci
-    private BigDecimal unemploymentChange; // zmiana bezrobocia r/r, pkt proc.
-    private BigDecimal culturePerCapitaEUR; // wydatki na uslugi kulturalne na osobe, ceny biezace
-    private BigDecimal cultureRealPerCapitaEUR; // jw., ceny stale 2020
-    private BigDecimal cultureRealGrowthPct; // zmiana r/r powyzszego, %
-    private BigDecimal cultureSharePct; // udzial kultury w konsumpcji, %
-    private BigDecimal cultureShareChange; // zmiana r/r udzialu, pkt proc.
-    private BigDecimal boxOfficeRealUSD; // box-office top N w USD z 2010 r.
-    private BigDecimal boxOfficeRealGrowthPct; // zmiana r/r powyzszego, %
-    private Boolean pandemicYear; // rok zaklocony pandemia
-    private Boolean economicSlowdown; // null = za malo danych
-    private String lipstickBasis; // na jakich wydatkach oparta jest ocena
-    private LipstickEffect lipstickEffect; // ocena efektu szminki
-    private Set<String> imputedFields = Set.of(); // pola uzupelnione srednia
+    private BigDecimal gdpPerCapitaGrowth;
+    private BigDecimal consumptionPerCapitaGrowth;
+    private BigDecimal population;
+    private BigDecimal unemploymentChange;
+    private BigDecimal culturePerCapitaEUR;
+    private BigDecimal cultureRealPerCapitaEUR;
+    private BigDecimal cultureRealGrowthPct;
+    private BigDecimal cultureSharePct;
+    private BigDecimal cultureShareChange;
+    private BigDecimal boxOfficeRealUSD;
+    private BigDecimal boxOfficeRealGrowthPct;
+    private Boolean pandemicYear;
+    private Boolean economicSlowdown;
+    private String lipstickBasis;
+    private LipstickEffect lipstickEffect;
+    private Set<String> imputedFields = Set.of();
 
-    private LocalDateTime createdAt;       // timestamp wygenerowania rekordu
+    private LocalDateTime createdAt;
 
     // ----------------------------------------------------------------
     // Konstruktory

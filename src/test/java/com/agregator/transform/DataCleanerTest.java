@@ -42,7 +42,7 @@ class DataCleanerTest {
     @DisplayName("Powinien usunac duplikaty wskaznikow makro (ten sam year + countryCode)")
     void shouldRemoveMacroDuplicates() {
         MacroIndicator m1 = macro(2020, "PL", 2.5, 5.0, 1.0);
-        MacroIndicator m2 = macro(2020, "PL", 2.5, 5.0, 1.0); // dokladny duplikat
+        MacroIndicator m2 = macro(2020, "PL", 2.5, 5.0, 1.0);
         MacroIndicator m3 = macro(2021, "PL", 5.1, 5.5, 5.9);
 
         List<MacroIndicator> result = cleaner.cleanMacroIndicators(Arrays.asList(m1, m2, m3));
@@ -54,9 +54,8 @@ class DataCleanerTest {
     @Test
     @DisplayName("Powinien uzupelnic brakujaca inflacje srednia z pozostalych lat")
     void shouldImputeMissingInflation() {
-        // inflacje: 2.0 i 4.0 -> srednia = 3.0
         MacroIndicator m1 = macro(2019, "PL", 2.0, 4.0, 3.0);
-        MacroIndicator m2 = macro(2020, "PL", null, 5.0, 1.0);  // brak inflacji
+        MacroIndicator m2 = macro(2020, "PL", null, 5.0, 1.0);
         MacroIndicator m3 = macro(2021, "PL", 4.0, 6.0, 5.0);
 
         List<MacroIndicator> result = cleaner.cleanMacroIndicators(Arrays.asList(m1, m2, m3));
@@ -75,9 +74,8 @@ class DataCleanerTest {
     @Test
     @DisplayName("Powinien uzupelnic wszystkie 3 brakujace pola srednia")
     void shouldImputeAllMissingFields() {
-        // Wszystkie wskazniki: srednie = 3.0, 5.0, 2.0
         MacroIndicator m1 = macro(2019, "PL", 2.0, 4.0, 1.0);
-        MacroIndicator m2 = macro(2020, "PL", null, null, null);  // wszystko null
+        MacroIndicator m2 = macro(2020, "PL", null, null, null);
         MacroIndicator m3 = macro(2021, "PL", 4.0, 6.0, 3.0);
 
         List<MacroIndicator> result = cleaner.cleanMacroIndicators(Arrays.asList(m1, m2, m3));
@@ -108,7 +106,7 @@ class DataCleanerTest {
     @DisplayName("Powinien usunac outliery inflacji powyzej 1000%")
     void shouldRemoveInflationOutliers() {
         MacroIndicator normal  = macro(2020, "PL", 2.5, 5.0, 1.0);
-        MacroIndicator outlier = macro(2021, "PL", 5000.0, 50.0, -10.0); // hiperinflacja
+        MacroIndicator outlier = macro(2021, "PL", 5000.0, 50.0, -10.0);
 
         List<MacroIndicator> result = cleaner.cleanMacroIndicators(Arrays.asList(normal, outlier));
 
@@ -156,7 +154,7 @@ class DataCleanerTest {
     @DisplayName("Powinien usunac duplikaty filmow (ten sam tmdbId)")
     void shouldRemoveMovieDuplicates() {
         MovieData m1 = movie(2020, "Avatar", 2_800_000_000L, 19995);
-        MovieData m2 = movie(2020, "Avatar", 2_800_000_000L, 19995); // duplikat po tmdbId
+        MovieData m2 = movie(2020, "Avatar", 2_800_000_000L, 19995);
 
         List<MovieData> result = cleaner.cleanMovies(Arrays.asList(m1, m2));
 

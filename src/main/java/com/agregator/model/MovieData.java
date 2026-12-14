@@ -13,10 +13,10 @@ public class MovieData {
 
     private Integer year;
     private String title;
-    private BigDecimal revenueUSD;      // przychod globalny w USD
-    private Integer tmdbId;             // unikalny identyfikator w TMDB
-    private Double popularity;          // wskaznik popularnosci TMDB
-    private String originalLanguage;    // jezyk oryginalny (np. "en")
+    private BigDecimal revenueUSD;
+    private Integer tmdbId;
+    private Double popularity;
+    private String originalLanguage;
 
     // ----------------------------------------------------------------
     // Konstruktory

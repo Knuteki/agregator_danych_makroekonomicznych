@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Efekt szminki – dashboard</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --bg: #f6f6f4; --surface-1: #ffffff; --surface-2: #efefef; --border: #e2e2e2;
+  --text-primary: #191919; --text-secondary: #666666; --grid: #ececec; --axis: #bdbdbd;
+  --series-1: #257de0; --series-2: #f47230;
+  --band: rgba(25,25,25,.06); --band-pandemic: rgba(106,76,226,.10);
+  --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d; --neutral: #e6e6e6; --pandemic: #b9aef2;
+  --good-text: #006c10; --warning-text: #8a5d00; --critical-text: #b42d2e;
+}
+@media (prefers-color-scheme: dark) {
+  .viz-root {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --surface-2: #232323; --border: #2e2e2e;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #262626; --axis: #4a4a4a;
+    --series-1: #338ced; --series-2: #e76624;
+    --band: rgba(255,255,255,.06); --band-pandemic: rgba(152,135,239,.14);
+    --neutral: #383838; --pandemic: #6a5bb8;
+    --good-text: #4cd463; --warning-text: #fbb315; --critical-text: #f07a7b;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root { background: var(--bg); color: var(--text-primary); min-height: 100vh;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 28px 20px 60px; }
+.wrap { max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -.01em; }
+h2 { font-size: 17px; margin: 0 0 4px; }
+.sub { color: var(--text-secondary); font-size: 13px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-top: 16px; }
+.grid { display: grid; gap: 16px; }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
+.kpi { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.kpi .v { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.kpi .l { color: var(--text-secondary); font-size: 12.5px; }
+.kpi .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.hero { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+.hero .headline { font-size: 19px; font-weight: 600; flex: 1 1 400px; }
+.badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 3px 11px;
+  font-size: 12px; font-weight: 650; border: 1px solid currentColor; white-space: nowrap; }
+.b-good { color: var(--good-text); } .b-warning { color: var(--warning-text); }
+.b-critical { color: var(--critical-text); } .b-neutral { color: var(--text-secondary); }
+.meta { color: var(--text-secondary); font-size: 12px; margin-top: 10px; }
+.summary p { margin: 10px 0 0; max-width: 80ch; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 22px; }
+.filters .lbl { color: var(--text-secondary); font-size: 13px; margin-right: 4px; }
+.chip { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+  border-radius: 999px; padding: 5px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--text-secondary); font-size: 11px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-secondary); margin: 6px 0 4px; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }
+.legend i.sq { width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12);
+  white-space: nowrap; z-index: 5; display: none; color: var(--text-primary); }
+.tip b { font-weight: 650; }
+.tip .r { display: flex; justify-content: space-between; gap: 14px; }
+.tip .s { color: var(--text-secondary); }
+.empty { color: var(--text-secondary); padding: 30px 0; text-align: center; font-size: 13px; }
+.heat { overflow-x: auto; }
+.countries { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-top: 12px; }
+.cc { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.cc h3 { margin: 0 0 6px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cc p { margin: 0; }
+.years { list-style: none; padding: 0; margin: 12px 0 0; }
+.years li { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); }
+.years li:first-child { border-top: 0; }
+.years .y { font-weight: 650; font-variant-numeric: tabular-nums; }
+ul.plain { margin: 8px 0 0; padding-left: 20px; } ul.plain li { margin: 4px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+th { color: var(--text-secondary); font-weight: 600; position: sticky; top: 0; background: var(--surface-1); }
+td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
+.tablewrap { max-height: 520px; overflow: auto; margin-top: 10px; }
+.note { font-size: 12.5px; color: var(--text-secondary); margin-top: 8px; }
+code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+
+  <header>
+    <h1>Efekt szminki – dashboard</h1>
+    <div class="sub" id="subtitle"></div>
+  </header>
+
+  <section class="card" id="ai-hero"></section>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="card">
+    <h2>Ocena reguł: kraj × rok</h2>
+    <div class="sub">Czy w roku spowolnienia realne wydatki na kulturę (kraje UE) lub światowy box office (WLD) wzrosły. Najedź na komórkę, aby zobaczyć liczby.</div>
+    <div class="legend" id="heat-legend"></div>
+    <div class="heat chart" id="heat"></div>
+  </section>
+
+  <div class="filters" id="filters"><span class="lbl">Kraj:</span></div>
+
+  <div class="grid g2">
+    <section class="card">
+      <h2>Wydatki na kulturę a cała konsumpcja</h2>
+      <div class="sub">Realna zmiana r/r na osobę, %. Szare pasy = lata spowolnienia, fioletowe = pandemia.</div>
+      <div class="legend"><span><i style="background:var(--series-1)"></i>Wydatki na kulturę (Eurostat CP096)</span><span><i style="background:var(--series-2)"></i>Konsumpcja ogółem</span></div>
+      <div class="chart" id="ch-culture"></div>
+    </section>
+    <section class="card">
+      <h2>PKB na osobę</h2>
+      <div class="sub">Realna zmiana r/r, %. Słupek poniżej zera = spadek.</div>
+      <div class="chart" id="ch-gdp"></div>
+    </section>
+    <section class="card">
+      <h2>Stopa bezrobocia</h2>
+      <div class="sub">% siły roboczej (World Bank).</div>
+      <div class="chart" id="ch-unemp"></div>
+    </section>
+    <section class="card">
+      <h2>Światowy box office (realnie)</h2>
+      <div class="sub">Łączne przychody największych filmów roku, mld USD w cenach z 2010 r. Ta sama wartość dla każdego kraju.</div>
+      <div class="chart" id="ch-box"></div>
+    </section>
+  </div>
+
+  <section class="card" id="ai-details"></section>
+
+  <section class="card">
+    <h2>Dane źródłowe</h2>
+    <div class="sub" id="table-sub"></div>
+    <div class="tablewrap"><table id="tbl"></table></div>
+  </section>
+
+</div></div>
+
+<script type="application/json" id="dashboard-data">__DATA__</script>
+<script>
+(function () {
+  const D = JSON.parse(document.getElementById('dashboard-data').textContent);
+  const R = D.records;
+  const countries = [...new Set(R.map(r => r.country))];
+  const years = [...new Set(R.map(r => r.year))].sort((a, b) => a - b);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const nf = (v, d = 1) => v == null ? '–' : Number(v).toLocaleString('pl-PL', {minimumFractionDigits: d, maximumFractionDigits: d});
+  const signed = (v, d = 1, u = '') => v == null ? '–' : (v > 0 ? '+' : '') + nf(v, d) + u;
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+
+  const EFFECT = {
+    TAK: {label: 'Tak', sym: '✓', fill: 'var(--good)', ink: '#fff', desc: 'spowolnienie, a wydatki realnie wzrosły'},
+    CZESCIOWY: {label: 'Częściowy', sym: '~', fill: 'var(--warning)', ink: '#191919', desc: 'nie wzrosły, ale zyskały udział w konsumpcji'},
+    NIE: {label: 'Nie', sym: '✗', fill: 'var(--critical)', ink: '#fff', desc: 'spowolnienie i spadek wydatków'},
+    BRAK_SPOWOLNIENIA: {label: 'Brak spowolnienia', sym: '', fill: 'var(--neutral)', ink: 'var(--text-secondary)', desc: 'nie było czego oceniać'},
+    PANDEMIA: {label: 'Pandemia', sym: 'P', fill: 'var(--pandemic)', ink: '#191919', desc: 'lata 2020–2022, kina zamknięte'},
+    BRAK_DANYCH: {label: 'Brak danych', sym: '?', fill: 'transparent', ink: 'var(--text-secondary)', desc: 'brak danych do oceny'}
+  };
+  const VERDICT = {
+    POTWIERDZONY: ['b-good', '✓ Potwierdzony'],
+    CZESCIOWO_POTWIERDZONY: ['b-warning', '~ Częściowo potwierdzony'],
+    NIEPOTWIERDZONY: ['b-critical', '✗ Niepotwierdzony'],
+    NIEROZSTRZYGNIETY: ['b-neutral', '? Nierozstrzygnięty']
+  };
+  const badge = v => { const [c, t] = VERDICT[v] || ['b-neutral', v || '–']; return `<span class="badge ${c}">${esc(t)}</span>`; };
+
+  // ---------- nagłówek ----------
+  document.getElementById('subtitle').textContent =
+    `Lata ${years[0]}–${years[years.length - 1]} · kraje: ${countries.join(', ')} · wygenerowano ${D.generatedAt.replace('T', ' ')}`;
+
+  // ---------- AI: werdykt ----------
+  const hero = document.getElementById('ai-hero');
+  const details = document.getElementById('ai-details');
+  if (D.ai) {
+    const a = D.ai.report;
+    hero.innerHTML = `<div class="sub" style="margin-bottom:8px">Analiza AI</div>
+      <div class="hero"><div class="headline">${esc(a.headline)}</div>
+      <div>${badge(a.verdict)} <span class="badge b-neutral">pewność: ${esc((a.confidence || '').toLowerCase())}</span></div></div>
+      <div class="summary">${(a.summary || '').split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join('')}</div>
+      <div class="meta">Model ${esc(D.ai.model)} · ${esc(D.ai.createdAt.replace('T', ' '))} · tokeny: ${D.ai.inputTokens} wej. / ${D.ai.outputTokens} wyj. · AI może się mylić – liczby sprawdzisz w tabeli na dole.</div>`;
+    const ci = (a.countries || []).map(c => `<div class="cc"><h3>${esc(c.countryCode)} ${badge(c.verdict)}</h3><p>${esc(c.insight)}</p></div>`).join('');
+    const ky = (a.keyYears || []).slice().sort((x, y) => x.year - y.year).map(k =>
+      `<li><div class="y">${k.year} · ${esc(k.countryCode)}</div><div><b>${esc(k.title)}</b><br>${esc(k.explanation)}</div></li>`).join('');
+    details.innerHTML = `<h2>Wnioski AI w szczegółach</h2><div class="sub">Interpretacja liczb z tabeli przez model językowy.</div>
+      <div class="countries">${ci}</div>
+      <div class="grid g2" style="margin-top:18px">
+        <div><h2>Kluczowe lata</h2><ul class="years">${ky}</ul></div>
+        <div><h2>Ograniczenia</h2><ul class="plain">${(a.caveats || []).map(c => `<li>${esc(c)}</li>`).join('')}</ul>
+             <h2 style="margin-top:16px">Co dalej</h2><ul class="plain">${(a.recommendations || []).map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>
+      </div>`;
+  } else {
+    hero.innerHTML = `<div class="sub" style="margin-bottom:6px">Analiza AI</div>
+      <div class="headline" style="font-size:17px;font-weight:600">Analiza AI nie została wykonana</div>
+      <p class="note">${esc(D.aiError || 'Wyłączona w konfiguracji.')}</p>
+      <p class="note">Aby ją włączyć: ustaw zmienną środowiskową <code>ANTHROPIC_API_KEY</code> i <code>ai.enabled=true</code> w config.properties. Wszystkie wykresy poniżej działają bez AI.</p>`;
+    details.style.display = 'none';
+  }
+
+  // ---------- KPI ----------
+  const cnt = e => R.filter(r => r.effect === e).length;
+  const assessed = cnt('TAK') + cnt('CZESCIOWY') + cnt('NIE');
+  const kpis = [
+    [assessed, 'lat spowolnienia z oceną', null],
+    [cnt('TAK'), 'efekt szminki: tak', 'var(--good)'],
+    [cnt('CZESCIOWY'), 'efekt częściowy', 'var(--warning)'],
+    [cnt('NIE'), 'efekt szminki: nie', 'var(--critical)'],
+    [assessed ? Math.round(100 * cnt('TAK') / assessed) + '%' : '–', 'trafień „tak” wśród ocenionych', null],
+    [cnt('PANDEMIA'), 'wierszy pominiętych (pandemia)', 'var(--pandemic)']
+  ];
+  document.getElementById('kpis').innerHTML = kpis.map(([v, l, c]) =>
+    `<div class="kpi"><div class="v">${v}</div><div class="l">${c ? `<span class="dot" style="background:${c}"></span>` : ''}${esc(l)}</div></div>`).join('');
+
+  // ---------- tooltip ----------
+  function tip(container) {
+    const t = document.createElement('div'); t.className = 'tip'; container.appendChild(t);
+    return {
+      show(html, x, y) { t.innerHTML = html; t.style.display = 'block';
+        const w = t.offsetWidth, cw = container.clientWidth;
+        t.style.left = Math.max(0, Math.min(cw - w, x + 14)) + 'px'; t.style.top = (y + 12) + 'px'; },
+      hide() { t.style.display = 'none'; }
+    };
+  }
+
+  // ---------- heatmapa ----------
+  document.getElementById('heat-legend').innerHTML = Object.entries(EFFECT).map(([k, e]) =>
+    `<span><i class="sq" style="background:${e.fill};${k === 'BRAK_DANYCH' ? 'border:1px dashed var(--axis)' : ''}"></i>${e.sym ? e.sym + ' ' : ''}${e.label}</span>`).join('');
+  (function heat() {
+    const box = document.getElementById('heat');
+    const cell = 26, gap = 3, left = 44, top = 4;
+    const W = left + years.length * (cell + gap), H = top + countries.length * (cell + gap) + 22;
+    const svg = el('svg', {viewBox: `0 0 ${W} ${H}`, style: `min-width:${W}px`}, box);
+    const t = tip(box);
+    countries.forEach((c, ci) => {
+      const y = top + ci * (cell + gap);
+      el('text', {x: left - 8, y: y + cell / 2 + 4, 'text-anchor': 'end', style: 'font-weight:600;fill:var(--text-primary)'}, svg).textContent = c;
+      years.forEach((yr, yi) => {
+        const r = R.find(q => q.country === c && q.year === yr);
+        const e = EFFECT[r ? r.effect : 'BRAK_DANYCH'] || EFFECT.BRAK_DANYCH;
+        const x = left + yi * (cell + gap);
+        const g = el('g', {}, svg);
+        el('rect', {x, y, width: cell, height: cell, rx: 4, fill: e.fill,
+          stroke: e === EFFECT.BRAK_DANYCH ? 'var(--axis)' : 'none', 'stroke-dasharray': '3 2'}, g);
+        if (e.sym) el('text', {x: x + cell / 2, y: y + cell / 2 + 4, 'text-anchor': 'middle', style: `fill:${e.ink};font-size:12px;font-weight:700`}, g).textContent = e.sym;
+        g.addEventListener('mousemove', ev => {
+          const b = box.getBoundingClientRect();
+          t.show(`<b>${c} · ${yr}</b> — ${e.label}<div class="s">${e.desc}</div>` + (r ? `
+            <div class="r"><span>Konsumpcja/os.</span><span>${signed(r.consumptionPc, 1, ' %')}</span></div>
+            <div class="r"><span>PKB/os.</span><span>${signed(r.gdpPc, 1, ' %')}</span></div>
+            <div class="r"><span>Bezrobocie zmiana</span><span>${signed(r.unemploymentChange, 1, ' pp')}</span></div>
+            <div class="r"><span>Kultura realnie</span><span>${signed(r.cultureGrowth, 1, ' %')}</span></div>
+            <div class="r"><span>Box office realnie</span><span>${signed(r.boxOfficeGrowth, 1, ' %')}</span></div>` : ''),
+            ev.clientX - b.left + box.scrollLeft, ev.clientY - b.top);
+        });
+        g.addEventListener('mouseleave', () => t.hide());
+      });
+    });
+    years.forEach((yr, yi) => { if (yi % 2 === 0 || years.length < 14)
+      el('text', {x: left + yi * (cell + gap) + cell / 2, y: H - 6, 'text-anchor': 'middle'}, svg).textContent = "'" + String(yr).slice(2); });
+  })();
+
+  // ---------- uniwersalny wykres (linie lub słupki) ----------
+  function chart(id, {series, type = 'line', unit = '', digits = 1, zero = true, bandsFrom}) {
+    const box = document.getElementById(id); box.innerHTML = '';
+    const pts = series.flatMap(s => s.values.filter(v => v.y != null));
+    if (!pts.length) { box.innerHTML = '<div class="empty">Brak danych dla tego kraju.</div>'; return; }
+    const W = 520, H = 250, m = {l: 44, r: 12, t: 10, b: 26};
+    const svg = el('svg', {viewBox: `0 0 ${W} ${H}`}, box);
+    let lo = Math.min(...pts.map(p => p.y)), hi = Math.max(...pts.map(p => p.y));
+    if (zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+    if (lo === hi) { hi += 1; lo -= 1; }
+    const step = niceStep((hi - lo) / 5); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+    const xs = years, bw = (W - m.l - m.r) / xs.length;
+    const X = yr => m.l + (xs.indexOf(yr) + .5) * bw;
+    const Y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+    (bandsFrom || []).forEach(b => el('rect', {x: X(b.year) - bw / 2, y: m.t, width: bw, height: H - m.t - m.b,
+      fill: b.pandemic ? 'var(--band-pandemic)' : 'var(--band)'}, svg));
+    for (let v = lo; v <= hi + 1e-9; v += step) {
+      el('line', {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: Math.abs(v) < 1e-9 ? 'var(--axis)' : 'var(--grid)', 'stroke-width': 1}, svg);
+      el('text', {x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end'}, svg).textContent = nf(v, step < 1 ? 1 : 0);
+    }
+    xs.forEach((yr, i) => { if (i % Math.ceil(xs.length / 9) === 0)
+      el('text', {x: X(yr), y: H - 8, 'text-anchor': 'middle'}, svg).textContent = yr; });
+    series.forEach(s => {
+      const vals = s.values.filter(v => v.y != null);
+      if (type === 'bar') {
+        vals.forEach(v => { const y0 = Y(0), y1 = Y(v.y), h = Math.max(1, Math.abs(y1 - y0)), w = Math.max(3, bw - 4);
+          el('rect', {x: X(v.x) - w / 2, y: Math.min(y0, y1), width: w, height: h, rx: Math.min(3, w / 2),
+            fill: v.y < 0 ? 'var(--series-2)' : s.color}, svg); });
+      } else {
+        let d = '', prev = null;
+        vals.forEach(v => { const i = xs.indexOf(v.x); d += (prev !== null && i === prev + 1 ? 'L' : 'M') + X(v.x) + ',' + Y(v.y); prev = i; });
+        el('path', {d, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}, svg);
+      }
+    });
+    // warstwa najechania
+    const t = tip(box);
+    const cross = el('line', {y1: m.t, y2: H - m.b, stroke: 'var(--axis)', 'stroke-width': 1, visibility: 'hidden'}, svg);
+    const dots = series.map(s => el('circle', {r: 4.5, fill: s.color, stroke: 'var(--surface-1)', 'stroke-width': 2, visibility: 'hidden'}, svg));
+    const hit = el('rect', {x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent'}, svg);
+    hit.addEventListener('mousemove', ev => {
+      const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * W / r.width;
+      const yr = xs[Math.max(0, Math.min(xs.length - 1, Math.floor((sx - m.l) / bw)))];
+      cross.setAttribute('x1', X(yr)); cross.setAttribute('x2', X(yr)); cross.setAttribute('visibility', 'visible');
+      let rows = '';
+      series.forEach((s, i) => { const v = s.values.find(q => q.x === yr);
+        if (v && v.y != null && type === 'line') { dots[i].setAttribute('cx', X(yr)); dots[i].setAttribute('cy', Y(v.y)); dots[i].setAttribute('visibility', 'visible'); }
+        else dots[i].setAttribute('visibility', 'hidden');
+        rows += `<div class="r"><span><span class="dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${s.color};margin-right:6px"></span>${esc(s.name)}</span><b>${v && v.y != null ? nf(v.y, digits) + unit : '–'}</b></div>`;
+        if (v && v.extra) rows += `<div class="s">${esc(v.extra)}</div>`; });
+      const band = (bandsFrom || []).find(b => b.year === yr);
+      if (band) rows += `<div class="s">${band.pandemic ? 'rok pandemii' : 'rok spowolnienia'}</div>`;
+      const bb = box.getBoundingClientRect();
+      t.show(`<b>${yr}</b>${rows}`, ev.clientX - bb.left, ev.clientY - bb.top);
+    });
+    hit.addEventListener('mouseleave', () => { t.hide(); cross.setAttribute('visibility', 'hidden'); dots.forEach(d => d.setAttribute('visibility', 'hidden')); });
+  }
+  function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw || 1))), f = raw / p;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
+
+  // ---------- filtr kraju ----------
+  const filters = document.getElementById('filters');
+  let current = countries.includes('PL') ? 'PL' : countries[0];
+  countries.forEach(c => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = c;
+    b.addEventListener('click', () => { current = c; render(); }); filters.appendChild(b); });
+
+  const COLS = [
+    ['year', 'Rok'], ['country', 'Kraj'], ['effect', 'Ocena', 't'], ['inflation', 'Inflacja %'], ['unemployment', 'Bezrob. %'],
+    ['unemploymentChange', 'Bezrob. zm. pp'], ['gdp', 'PKB %'], ['gdpPc', 'PKB/os. %'], ['consumptionPc', 'Konsumpcja/os. %'],
+    ['cultureReal', 'Kultura/os. EUR2020'], ['cultureGrowth', 'Kultura zm. %'], ['cultureShare', 'Udział kultury %'],
+    ['boxOfficeReal', 'Box office mld USD2010'], ['boxOfficeGrowth', 'Box office zm. %'], ['topMovie', 'Top film', 't'], ['imputed', 'Uzupełnione', 't']];
+
+  function render() {
+    [...filters.querySelectorAll('.chip')].forEach(b => b.setAttribute('aria-pressed', b.textContent === current));
+    const rows = R.filter(r => r.country === current).sort((a, b) => a.year - b.year);
+    const bands = rows.filter(r => r.pandemic || r.slowdown).map(r => ({year: r.year, pandemic: !!r.pandemic}));
+    const v = f => rows.map(r => ({x: r.year, y: r[f]}));
+    chart('ch-culture', {series: [{name: 'Kultura', color: 'var(--series-1)', values: v('cultureGrowth')},
+                                  {name: 'Konsumpcja', color: 'var(--series-2)', values: v('consumptionPc')}], unit: ' %', bandsFrom: bands});
+    chart('ch-gdp', {series: [{name: 'PKB/os.', color: 'var(--series-1)', values: v('gdpPc')}], type: 'bar', unit: ' %', bandsFrom: bands});
+    chart('ch-unemp', {series: [{name: 'Bezrobocie', color: 'var(--series-1)', values: v('unemployment')}], unit: ' %', zero: true, bandsFrom: bands});
+    chart('ch-box', {series: [{name: 'Box office', color: 'var(--series-1)',
+      values: rows.map(r => ({x: r.year, y: r.boxOfficeReal == null ? null : r.boxOfficeReal / 1e9, extra: r.topMovie ? 'Top: ' + r.topMovie : ''}))}], unit: ' mld $', digits: 2, bandsFrom: bands});
+    document.getElementById('table-sub').textContent = `${current}: ${rows.length} wierszy. Pełne dane (wszystkie kraje) są w pliku CSV.`;
+    document.getElementById('tbl').innerHTML =
+      '<thead><tr>' + COLS.map(c => `<th class="${c[2] || ''}">${c[1]}</th>`).join('') + '</tr></thead><tbody>' +
+      rows.map(r => '<tr>' + COLS.map(([k, , cls]) => {
+        let x = r[k];
+        if (k === 'effect') x = (EFFECT[x] ? (EFFECT[x].sym ? EFFECT[x].sym + ' ' : '') + EFFECT[x].label : x);
+        else if (k === 'imputed') x = (x || []).join(', ');
+        else if (typeof x === 'number' && k !== 'year') x = k === 'boxOfficeReal' ? nf(x / 1e9, 2) : nf(x, k === 'cultureReal' ? 0 : 1);
+        return `<td class="${cls || ''}">${esc(x ?? '–')}</td>`; }).join('') + '</tr>').join('') + '</tbody>';
+  }
+  render();
+})();
+</script>
+</body>
+</html>

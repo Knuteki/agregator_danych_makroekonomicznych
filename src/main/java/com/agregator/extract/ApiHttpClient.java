@@ -83,7 +83,7 @@ class ApiHttpClient implements AutoCloseable {
                 }
                 error = new HttpStatusException(status, uri.getPath());
                 if (status != 429 && status < 500) {
-                    throw error; // np. 401/404 – ponawianie nic nie da
+                    throw error;
                 }
                 retryAfterMs = parseRetryAfter(response);
             } catch (SSLHandshakeException e) {
@@ -113,8 +113,8 @@ class ApiHttpClient implements AutoCloseable {
             return response.headers().firstValue("Retry-After")
                     .map(v -> Long.parseLong(v.trim()) * 1000)
                     .orElse(0L);
-        } catch (NumberFormatException e) {
-            return 0; // Retry-After w formacie daty – wystarczy backoff
+        } catch (NumberFormatException ignored) {
+            return 0;
         }
     }
 

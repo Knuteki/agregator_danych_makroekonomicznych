@@ -74,7 +74,6 @@ class LipstickAnalyzerTest {
 
     @Test
     void worldUsesRealBoxOffice() {
-        // nominalnie +10%, ale ceny +20% -> realnie spadek o 8,33%
         AgregatedRecord r = rec("WLD", 2009, -9.0, -1, 5, 110e6);
         new LipstickAnalyzer().analyze(List.of(rec("WLD", 2008, 1.0, 1, 5, 100e6), r), List.of(),
                 Map.of(2008, bd(100), 2009, bd(120)));

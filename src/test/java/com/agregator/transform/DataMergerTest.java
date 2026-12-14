@@ -52,7 +52,6 @@ class DataMergerTest {
         assertEquals(1, result.size());
         AgregatedRecord rec = result.get(0);
         assertEquals(2020, rec.getYear());
-        // Suma: 500M + 300M + 200M = 1 000 000 000 USD
         assertEquals(0, bd(1_000_000_000L).compareTo(rec.getTotalBoxOfficeUSD()),
             "Suma revenue powinna wynosic 1 000 000 000 USD");
         assertEquals(3, rec.getMoviesCount(),
@@ -104,7 +103,6 @@ class DataMergerTest {
         MacroIndicator m2019 = macro(2019, "PL", 2.0, 4.0, 3.0);
         MacroIndicator m2020 = macro(2020, "PL", 2.5, 5.0, 1.0);
 
-        // Podajemy makro w losowej kolejnosci
         List<AgregatedRecord> result = merger.merge(
                 Arrays.asList(m2021, m2019, m2020),
                 List.of(movie(2020, "Film 2020", 500_000_000L, 1)));

@@ -3,7 +3,10 @@ package com.agregator;
 import com.agregator.extract.EurostatClient;
 import com.agregator.extract.TmdbClient;
 import com.agregator.extract.WorldBankClient;
+import com.agregator.analysis.AiAnalysis;
+import com.agregator.analysis.AiAnalyst;
 import com.agregator.load.CsvExporter;
+import com.agregator.load.DashboardGenerator;
 import com.agregator.load.CsvFormat;
 import com.agregator.load.OracleDatabaseLoader;
 import com.agregator.model.AgregatedRecord;
@@ -17,6 +20,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -71,14 +75,13 @@ public class Main {
         printBanner();
 
         // ============================================================
-        // 1. Konfiguracja + argumenty CLI (CLI ma pierwszenstwo)
+        // 1. Konfiguracja i argumenty CLI
         // ============================================================
         Properties cfg     = loadConfig();
         CliArgs cli        = CliArgs.parse(args, Year.now().getValue(), DEFAULT_START_YEAR);
         int startYear      = cli.startYear();
         int endYear        = cli.endYear();
 
-        // Sekrety mozna podac zmiennymi srodowiskowymi zamiast w pliku
         String tmdbApiKey  = secret(cfg, "TMDB_API_KEY",    "tmdb.api.key",    "");
         String oraclePass  = secret(cfg, "ORACLE_PASSWORD", "oracle.password", "oracle");
         String oracleUrl   = cfg.getProperty("oracle.jdbc.url", "jdbc:oracle:thin:@localhost:1521:XE");
@@ -86,10 +89,13 @@ public class Main {
         String csvPath     = cfg.getProperty("output.csv.path", "efekt_szminki_output.csv").trim();
         CsvFormat csvFormat = CsvFormat.parse(cfg.getProperty("csv.format", "standard"));
         boolean skipDb     = Boolean.parseBoolean(cfg.getProperty("skip.database", "true").trim());
+        boolean aiEnabled  = Boolean.parseBoolean(cfg.getProperty("ai.enabled", "true").trim());
+        String aiModel     = cfg.getProperty("ai.model", AiAnalyst.DEFAULT_MODEL).trim();
+        String aiEffort    = cfg.getProperty("ai.effort", "high").trim();
+        String dashPath    = cfg.getProperty("dashboard.path", "dashboard_efekt_szminki.html").trim();
         int batchSize      = positiveInt(cfg, "db.batch.size",     50);
         int topNMovies     = positiveInt(cfg, "tmdb.top.n.movies", 10);
 
-        // worldbank.country.code (l. poj.) – zgodnosc ze starszymi plikami konfiguracji
         String countries = cli.countries() != null ? cli.countries()
                 : cfg.getProperty("worldbank.country.codes",
                   cfg.getProperty("worldbank.country.code", DEFAULT_COUNTRIES));
@@ -107,7 +113,6 @@ public class Main {
         log.info("║  STAGE 1/3 – EXTRACT                 ║");
         log.info("╚══════════════════════════════════════╝");
 
-        // Rok poprzedzajacy zakres jest potrzebny do zmian rok do roku
         int fetchStart = startYear - 1;
         List<Integer> years = IntStream.rangeClosed(fetchStart, endYear)
                 .boxed()
@@ -122,7 +127,6 @@ public class Main {
              EurostatClient eurostatClient   = new EurostatClient();
              TmdbClient tmdbClient           = new TmdbClient(tmdbApiKey, topNMovies)) {
 
-            // Uruchamiamy zapytania ROWNOCZESNIE; Eurostat potrzebuje kodow ISO2 z World Bank
             CompletableFuture<List<MacroIndicator>> macroFuture =
                     worldBankClient.fetchAllIndicatorsAsync();
             CompletableFuture<List<MovieData>> moviesFuture =
@@ -139,7 +143,6 @@ public class Main {
             usCpi     = cpiFuture.join();
             rawMovies = moviesFuture.join();
         } catch (CompletionException e) {
-            // Lepiej nie zapisac nic niz nadpisac dobre dane niekompletnymi
             String message = e.getCause() != null ? e.getCause().getMessage() : e.getMessage();
             log.error("[EXTRACT] Nieudane: {}. Wyniki NIE zostaly zapisane.", message);
             if (String.valueOf(message).contains("HTTP 401")) {
@@ -166,7 +169,7 @@ public class Main {
         List<AgregatedRecord> all       = merger.merge(cleanMacro, cleanMovies);
         new LipstickAnalyzer().analyze(all, culture, usCpi);
         List<AgregatedRecord> merged    = all.stream()
-                .filter(r -> r.getYear() >= startYear) // bez roku pomocniczego
+                .filter(r -> r.getYear() >= startYear)
                 .toList();
         log.info("[TRANSFORM] Scalono {} rekordow AgregatedRecord", merged.size());
 
@@ -184,7 +187,7 @@ public class Main {
 
         boolean failed = false;
 
-        // 3a. Zapis do Oracle (mozna pomijac przez skip.database=true)
+        // 3a. Zapis do Oracle
         if (!skipDb) {
             try {
                 OracleDatabaseLoader dbLoader =
@@ -199,7 +202,7 @@ public class Main {
             log.info("[LOAD] Pominieto Oracle (skip.database=true w config.properties)");
         }
 
-        // 3b. Eksport do pliku CSV (zawsze wykonywany)
+        // 3b. Eksport do pliku CSV
         try {
             CsvExporter csvExporter = new CsvExporter(csvPath, csvFormat, topNMovies);
             csvExporter.exportToCsv(merged);
@@ -207,6 +210,37 @@ public class Main {
         } catch (IOException e) {
             log.error("[LOAD] Blad eksportu CSV: {}", e.getMessage());
             failed = true;
+        }
+
+        // 3c. Analiza AI
+        AiAnalysis ai = null;
+        String aiError = null;
+        if (!aiEnabled) {
+            aiError = "Analiza AI jest wyłączona (ai.enabled=false w config.properties).";
+            log.info("[AI] Pominieto analize AI (ai.enabled=false)");
+        } else if (!AiAnalyst.credentialsAvailable()) {
+            aiError = "Brak klucza Anthropic API: ustaw zmienną środowiskową ANTHROPIC_API_KEY "
+                    + "(albo zaloguj się: ant auth login).";
+            log.warn("[AI] {} Dashboard powstanie bez raportu AI.", aiError);
+        } else {
+            try (AiAnalyst analyst = new AiAnalyst(aiModel, aiEffort)) {
+                ai = analyst.analyze(merged);
+            } catch (RuntimeException e) {
+                aiError = "Analiza AI nieudana: " + e.getMessage();
+                log.warn("[AI] {} Dashboard powstanie bez raportu AI. "
+                        + "Ustaw ANTHROPIC_API_KEY albo ai.enabled=false.", aiError);
+            }
+        }
+
+        // 3d. Dashboard HTML
+        if (!dashPath.isEmpty()) {
+            try {
+                new DashboardGenerator().generate(Path.of(dashPath), merged, ai, aiError);
+                log.info("[LOAD] Dashboard wygenerowany: {}", Path.of(dashPath).toAbsolutePath());
+            } catch (IOException e) {
+                log.error("[LOAD] Blad generowania dashboardu: {}", e.getMessage());
+                failed = true;
+            }
         }
 
         if (failed) {
@@ -232,7 +266,6 @@ public class Main {
             int n = Integer.parseInt(value);
             if (n > 0) return n;
         } catch (NumberFormatException ignored) {
-            // wspolny komunikat ponizej
         }
         throw new IllegalArgumentException(key + " musi byc liczba > 0, jest: " + value);
     }

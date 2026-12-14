@@ -37,3 +37,6 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### Wynik programu ###
+dashboard_efekt_szminki.html

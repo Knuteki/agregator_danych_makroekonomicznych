@@ -42,7 +42,7 @@ public class DataMerger {
         log.info("[Merger] Scalanie {} rekordow makro z {} filmami...",
                 macroIndicators.size(), movies.size());
 
-        // Grupujemy filmy po roku: Map<Year, List<MovieData>>
+        // Grupowanie filmow po roku
         Map<Integer, List<MovieData>> moviesByYear = movies.stream()
                 .filter(m -> m.getYear() != null)
                 .collect(Collectors.groupingBy(MovieData::getYear));
@@ -55,7 +55,6 @@ public class DataMerger {
             record.setYear(macro.getYear());
             record.setCountryCode(macro.getCountryCode());
 
-            // Kopiujemy wskazniki makro
             record.setInflationRate(round(macro.getInflationRate()));
             record.setUnemploymentRate(round(macro.getUnemploymentRate()));
             record.setGdpGrowthRate(round(macro.getGdpGrowthRate()));
@@ -65,7 +64,6 @@ public class DataMerger {
             record.setPopulation(macro.getPopulation());
             record.setImputedFields(macro.getImputedFields());
 
-            // Box-office jest globalny – liczymy go raz na rok, nie raz na kraj
             YearMovies movieStats = statsByYear.computeIfAbsent(macro.getYear(),
                     y -> summarize(y, moviesByYear.getOrDefault(y, Collections.emptyList())));
             record.setTotalBoxOfficeUSD(movieStats.total());
@@ -76,7 +74,7 @@ public class DataMerger {
             result.add(record);
         }
 
-        // Sortujemy rosnaco po roku, a w obrebie roku po kraju
+        // Sortowanie po roku i kraju
         result.sort(Comparator.comparing(AgregatedRecord::getYear)
                 .thenComparing(AgregatedRecord::getCountryCode,
                         Comparator.nullsLast(Comparator.naturalOrder())));
