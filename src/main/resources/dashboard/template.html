@@ -418,8 +418,10 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
     const noData = countries.filter(c => c !== 'WLD' && !judgedCountries.has(c));
     const early = slow.filter(r => r.year < 2023);
     const slowYears = new Set(slow.map(r => r.year)).size;
+    const oecdCountries = [...new Set(eu.filter(r => r.basis === 'REKREACJA_OECD').map(r => r.country))];
     const method = [
-      'Źródła: World Bank (PKB, konsumpcja, bezrobocie), Eurostat (wydatki gospodarstw w cenach stałych, na osobę), TMDB (box office, tylko cały świat).',
+      'Źródła: World Bank (PKB, konsumpcja, bezrobocie), Eurostat (wydatki gospodarstw w UE, w cenach stałych, na osobę), OECD (to samo dla GB i USA), TMDB (box office, tylko cały świat).',
+      oecdCountries.length ? `Dla ${oecdCountries.join(', ')} kulturę mierzą „usługi rekreacyjne i kulturalne” z OECD (COICOP 1999). To szerszy zakres niż kultura w UE, bo obejmuje m.in. sport i hazard, więc wyniki tych krajów są tylko w przybliżeniu porównywalne.` : null,
       'Spowolnienie: spadek konsumpcji na osobę albo jednoczesny spadek PKB na osobę i wzrost bezrobocia o co najmniej 0,5 pkt proc. Sam wzrost bezrobocia lub sam spadek PKB nie wystarcza.',
       '„Tak”: wydatki na kulturę wzrosły, a ich przewaga nad wzrostem całej konsumpcji była większa niż zwykle w tym kraju. Zwykła różnica to mediana z lat bez spowolnienia i pandemii (co najmniej 5 takich lat).',
       'Sprawdzian 3: nachylenie wzrostu wydatków na kulturę względem wzrostu konsumpcji, z osobnym poziomem dla każdego kraju (lata bez pandemii i wojny). Przedział 95% z losowania całych lat (1000 prób), bo w jednym roku kryzys dotyka wiele krajów naraz. Wynik poniżej 1 oznacza reakcję słabszą niż reszta konsumpcji, poniżej 0 – wzrost kultury przy spadku konsumpcji.',

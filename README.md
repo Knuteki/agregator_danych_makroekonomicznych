@@ -22,7 +22,7 @@ Aplikacja umożliwia analizę korelacji między:
 | Stopa bezrobocia (%) | Tytuł #1 hit kinowy roku |
 | Realny wzrost PKB (%) | Liczba uwzględnionych filmów |
 
-**Źródła danych:** [World Bank Open Data API](https://datahelpdesk.worldbank.org/) + [TMDB API](https://developer.themoviedb.org/docs) + [Eurostat](https://ec.europa.eu/eurostat/web/main/data/database) (wydatki gospodarstw)
+**Źródła danych:** [World Bank Open Data API](https://datahelpdesk.worldbank.org/) + [TMDB API](https://developer.themoviedb.org/docs) + [Eurostat](https://ec.europa.eu/eurostat/web/main/data/database) (wydatki gospodarstw w UE) + [OECD](https://data.oecd.org/api) (wydatki gospodarstw w GB i USA)
 
 ---
 
@@ -66,7 +66,8 @@ src/main/java/com/agregator/
 ├── extract/
 │   ├── ApiHttpClient.java         # Wspólny HTTP: limit równoległości + ponawianie (429/5xx)
 │   ├── WorldBankClient.java       # HTTP → World Bank API (inflacja, bezrobocie, PKB)
-│   ├── EurostatClient.java        # Wydatki krajowe: kultura, auta, wycieczki, kosmetyki, gastronomia
+│   ├── EurostatClient.java        # Wydatki krajowe (UE): kultura, auta, wycieczki, kosmetyki, gastronomia
+│   ├── OecdClient.java            # To samo dla GB i USA z OECD (COICOP 1999: rekreacja i kultura)
 │   └── TmdbClient.java            # HTTP → TMDB API (box-office filmowy)
 ├── transform/
 │   ├── DataCleaner.java           # Deduplication, imputation, outlier removal
@@ -80,7 +81,7 @@ src/main/java/com/agregator/
 └── model/
     ├── MacroIndicator.java        # POJO: dane makroekonomiczne
     ├── MovieData.java             # POJO: dane filmowe z TMDB
-    ├── HouseholdSpending.java     # Wydatki gospodarstw z Eurostatu
+    ├── HouseholdSpending.java     # Wydatki gospodarstw (Eurostat, OECD)
     ├── SpendingCategory.java      # Kategorie porównywane z kulturą
     ├── LipstickEffect.java        # Możliwe oceny
     ├── EconomicEvent.java         # Wydarzenie i jego rodzaj (EventType.java)
@@ -234,7 +235,7 @@ year;country_code;inflation_rate_pct;unemployment_rate_pct;gdp_growth_rate_pct;t
 | `unemployment_change_pp` | zmiana bezrobocia r/r (pkt proc.) |
 | `gdp_per_capita_growth_pct`, `consumption_per_capita_growth_pct` | realny wzrost na osobę (World Bank) |
 | `population` | liczba ludności |
-| `culture_spending_per_capita_eur`, `..._real_per_capita_eur2020` | krajowe wydatki na usługi kulturalne na osobę: nominalne / ceny 2020 (Eurostat CP096; brak dla US, GB) |
+| `culture_spending_per_capita_eur`, `..._real_per_capita_eur2020` | krajowe wydatki na usługi kulturalne na osobę: nominalne / ceny 2020 (UE: Eurostat CP096; dla GB i US te kolumny są puste, bo OECD podaje kwoty w funtach i dolarach, ale wzrost i udział są liczone) |
 | `culture_real_growth_pct` | zmiana realna r/r |
 | `culture_share_pct`, `culture_share_change_pp` | udział w konsumpcji i jego zmiana |
 | `box_office_real_usd2010`, `box_office_real_growth_pct` | globalny box-office w USD z 2010 r. (CPI USA) |
@@ -261,6 +262,8 @@ year;country_code;inflation_rate_pct;unemployment_rate_pct;gdp_growth_rate_pct;t
 **Wojny i kryzysy** są wpisane w `src/main/resources/events.csv` (daty przybliżone, można je edytować;
 po zmianie trzeba przebudować JAR). `WOJNA_W_KRAJU` wyłącza rok z oceny i ze zwykłego tempa,
 pozostałe rodzaje tylko oznaczają lata.
+
+Dla GB i USA (`lipstick_basis` = `REKREACJA_OECD`) wydatki na kulturę to „usługi rekreacyjne i kulturalne” z OECD (COICOP 1999, kod CP094): zakres jest szerszy niż CP096 w UE i obejmuje m.in. sport i hazard, więc wyników nie należy porównywać wprost. Dla GB brak wycieczek zorganizowanych (OECD nie podaje dla nich wolumenu). Zapytanie do OECD wykonuje się raz na uruchomienie programu (API ma niski limit zapytań).
 
 Duże zakupy łatwiej odłożyć niż drobne, więc to, że spadają mocniej, samo nie dowodzi efektu szminki.
 Ocena pokazuje współwystępowanie, nie przyczynę. CP096 obejmuje nie tylko kina, ale też m.in. teatry, koncerty i muzea.

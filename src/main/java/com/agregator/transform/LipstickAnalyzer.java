@@ -57,8 +57,13 @@ public class LipstickAnalyzer {
         for (AgregatedRecord r : records) {
             HouseholdSpending c = spendingByKey.get(key(r.getCountryCode(), r.getYear()));
             if (c != null) {
-                r.setCulturePerCapitaEUR(perCapita(c.nominal(), r.getPopulation()));
-                r.setCultureRealPerCapitaEUR(perCapita(c.real(), r.getPopulation()));
+                BigDecimal realLevel = perCapita(c.real(), r.getPopulation());
+                r.setCultureRealLevel(realLevel);
+                if (c.inEuro()) {
+                    r.setCulturePerCapitaEUR(perCapita(c.nominal(), r.getPopulation()));
+                    r.setCultureRealPerCapitaEUR(realLevel);
+                }
+                r.setLipstickBasis(c.fromOecd() ? "REKREACJA_OECD" : "KULTURA_KRAJ");
                 r.setCultureSharePct(percent(c.nominal(), c.totalNominal()));
                 c.otherReal().forEach((category, millions) -> {
                     BigDecimal value = perCapita(millions, r.getPopulation());
@@ -78,7 +83,8 @@ public class LipstickAnalyzer {
             r.setPandemicYear(PANDEMIC_YEARS.contains(r.getYear()));
             tagEvent(r);
             r.setEconomicSlowdown(slowdown(r));
-            r.setLipstickBasis(WORLD.equals(r.getCountryCode()) ? "BOX_OFFICE_SWIAT" : "KULTURA_KRAJ");
+            if (WORLD.equals(r.getCountryCode())) r.setLipstickBasis("BOX_OFFICE_SWIAT");
+            else if (r.getLipstickBasis() == null) r.setLipstickBasis("KULTURA_KRAJ");
         }
 
         records.stream()
@@ -102,7 +108,7 @@ public class LipstickAnalyzer {
                 && !prev.getImputedFields().contains("unemployment")) {
             r.setUnemploymentChange(minus(r.getUnemploymentRate(), prev.getUnemploymentRate()));
         }
-        r.setCultureRealGrowthPct(growth(r.getCultureRealPerCapitaEUR(), prev.getCultureRealPerCapitaEUR()));
+        r.setCultureRealGrowthPct(growth(r.getCultureRealLevel(), prev.getCultureRealLevel()));
         r.setCultureShareChange(minus(r.getCultureSharePct(), prev.getCultureSharePct()));
         r.getCategoryRealPerCapita().forEach((category, value) -> {
             BigDecimal change = growth(value, prev.getCategoryRealPerCapita().get(category));

@@ -28,6 +28,7 @@ public class AgregatedRecord {
     private BigDecimal unemploymentChange;
     private BigDecimal culturePerCapitaEUR;
     private BigDecimal cultureRealPerCapitaEUR;
+    private BigDecimal cultureRealLevel;
     private BigDecimal cultureRealGrowthPct;
     private BigDecimal cultureSharePct;
     private BigDecimal cultureShareChange;
@@ -118,6 +119,9 @@ public class AgregatedRecord {
 
     public BigDecimal getCulturePerCapitaEUR() { return culturePerCapitaEUR; }
     public void setCulturePerCapitaEUR(BigDecimal culturePerCapitaEUR) { this.culturePerCapitaEUR = culturePerCapitaEUR; }
+
+    public BigDecimal getCultureRealLevel() { return cultureRealLevel; }
+    public void setCultureRealLevel(BigDecimal cultureRealLevel) { this.cultureRealLevel = cultureRealLevel; }
 
     public BigDecimal getCultureRealPerCapitaEUR() { return cultureRealPerCapitaEUR; }
     public void setCultureRealPerCapitaEUR(BigDecimal cultureRealPerCapitaEUR) { this.cultureRealPerCapitaEUR = cultureRealPerCapitaEUR; }

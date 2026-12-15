@@ -151,6 +151,24 @@ class LipstickAnalyzerTest {
         assertNull(r.getEconomicSlowdown());
     }
 
+    @Test
+    void nationalCurrencySpendingGivesGrowthAndShareButNoEuroLevels() {
+        List<AgregatedRecord> records = new ArrayList<>();
+        List<HouseholdSpending> spending = new ArrayList<>();
+        for (int year = 2007; year <= 2008; year++) {
+            records.add(rec("GB", year, 2.0, 1, 5, bd(100)));
+            BigDecimal real = year == 2007 ? bd(100) : bd(103);
+            spending.add(new HouseholdSpending("GB", year, real, real, bd(1000), Map.of(), "GBP", HouseholdSpending.OECD));
+        }
+        new LipstickAnalyzer().analyze(records, spending, Map.of());
+        AgregatedRecord r = records.get(1);
+        assertNull(r.getCultureRealPerCapitaEUR());
+        assertNull(r.getCulturePerCapitaEUR());
+        assertNumber(3, r.getCultureRealGrowthPct());
+        assertNumber(10.3, r.getCultureSharePct());
+        assertEquals("REKREACJA_OECD", r.getLipstickBasis());
+    }
+
     private static List<AgregatedRecord> world(String country, double lastGrowth) {
         List<AgregatedRecord> records = new ArrayList<>();
         for (int year = 2000; year < SLOWDOWN_YEAR; year++) {

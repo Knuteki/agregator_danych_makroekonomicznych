@@ -1,6 +1,7 @@
 package com.agregator;
 
 import com.agregator.extract.EurostatClient;
+import com.agregator.extract.OecdClient;
 import com.agregator.extract.TmdbClient;
 import com.agregator.extract.WorldBankClient;
 import com.agregator.load.CsvExporter;
@@ -30,6 +31,7 @@ import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 public class Main {
     private static final Logger log = LoggerFactory.getLogger(Main.class);
@@ -96,6 +98,7 @@ public class Main {
 
         try (WorldBankClient worldBankClient = new WorldBankClient(countryCodes, fetchStart, endYear);
              EurostatClient eurostatClient   = new EurostatClient();
+             OecdClient oecdClient           = new OecdClient();
              TmdbClient tmdbClient           = new TmdbClient(tmdbApiKey, topNMovies)) {
             CompletableFuture<List<MacroIndicator>> macroFuture =
                     worldBankClient.fetchAllIndicatorsAsync();
@@ -103,10 +106,13 @@ public class Main {
                     tmdbClient.fetchMoviesForYearsAsync(years);
 
             CompletableFuture<Map<Integer, BigDecimal>> cpiFuture = worldBankClient.fetchUsCpiAsync();
-            CompletableFuture<List<HouseholdSpending>> cultureFuture = macroFuture.thenCompose(macro ->
-                    eurostatClient.fetchAsync(
-                            macro.stream().map(MacroIndicator::getCountryCode).distinct().toList(),
-                            fetchStart, endYear));
+            CompletableFuture<List<HouseholdSpending>> cultureFuture = macroFuture.thenCompose(macro -> {
+                List<String> codes = macro.stream().map(MacroIndicator::getCountryCode).distinct().toList();
+                CompletableFuture<List<HouseholdSpending>> eurostat = eurostatClient.fetchAsync(
+                        codes.stream().filter(c -> !OecdClient.covers(c)).toList(), fetchStart, endYear);
+                CompletableFuture<List<HouseholdSpending>> oecd = oecdClient.fetchAsync(codes, fetchStart, endYear);
+                return eurostat.thenCombine(oecd, (a, b) -> Stream.concat(a.stream(), b.stream()).toList());
+            });
 
             rawMacro  = macroFuture.join();
             culture   = cultureFuture.join();
