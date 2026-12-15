@@ -168,12 +168,13 @@ Jeśli tabela już istnieje, zamiast tego uruchom raz kolejno `sql/migration_01_
 Po zapisie CSV program generuje **dashboard HTML** (`dashboard_efekt_szminki.html`) – jeden plik,
 który otwierasz w przeglądarce, bez internetu:
 
+- ocena ogólna liczona z danych: czy widać efekt, sprawdziany, możliwe wyjaśnienia i sposób obliczenia,
 - kafelki z liczbą lat z efektem TAK / CZĘŚCIOWY / NIE,
 - mapa „kraj × rok” z oceną reguł (najedź, aby zobaczyć liczby),
 - tabela lat spowolnienia według wojen i kryzysów,
 - małe przyjemności vs duże zakupy w latach spowolnienia (wybrany kraj i wszystkie),
 - wykresy dla wybranego kraju: odchylenia od zwykłego tempa, wydatki na kulturę vs konsumpcja, PKB na osobę,
-  bezrobocie, światowy box office (lata spowolnienia i pandemii zaznaczone pasami),
+  bezrobocie, światowy box office (lata spowolnienia i pandemii zaznaczone pasami; lata 2020–2022 narysowane linią przerywaną, bo nie liczą się do oceny),
 - tabela z danymi.
 
 ```properties
