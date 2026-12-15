@@ -84,7 +84,6 @@ public class LipstickAnalyzer {
         Map<String, AgregatedRecord> byKey = new HashMap<>();
         records.forEach(r -> byKey.put(key(r.getCountryCode(), r.getYear()), r));
 
-        // 1. Poziomy
         for (AgregatedRecord r : records) {
             HouseholdSpending c = spendingByKey.get(key(r.getCountryCode(), r.getYear()));
             if (c != null) {
@@ -103,7 +102,6 @@ public class LipstickAnalyzer {
             }
         }
 
-        // 2. Zmiany rok do roku i spowolnienia
         for (AgregatedRecord r : records) {
             AgregatedRecord prev = byKey.get(key(r.getCountryCode(), r.getYear() - 1));
             if (prev != null) addChanges(r, prev);
@@ -113,7 +111,6 @@ public class LipstickAnalyzer {
             r.setLipstickBasis(WORLD.equals(r.getCountryCode()) ? "BOX_OFFICE_SWIAT" : "KULTURA_KRAJ");
         }
 
-        // 3. Porownanie ze zwyklym tempem kraju i ocena
         records.stream()
                 .collect(Collectors.groupingBy(AgregatedRecord::getCountryCode))
                 .values().forEach(this::assessCountrySeries);
@@ -236,10 +233,6 @@ public class LipstickAnalyzer {
         BigDecimal sum = present.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
         return scale4(sum.divide(BigDecimal.valueOf(present.size()), MC));
     }
-
-    // ----------------------------------------------------------------
-    // Arytmetyka odporna na null
-    // ----------------------------------------------------------------
 
     private static boolean hasMovies(AgregatedRecord r) {
         return r.getMoviesCount() != null && r.getMoviesCount() > 0 && r.getTotalBoxOfficeUSD() != null;

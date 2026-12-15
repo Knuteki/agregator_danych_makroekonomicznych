@@ -26,10 +26,6 @@ public class MacroIndicator {
     private BigDecimal population;
     private final Set<String> imputedFields = new TreeSet<>();
 
-    // ----------------------------------------------------------------
-    // Konstruktory
-    // ----------------------------------------------------------------
-
     public MacroIndicator() {}
 
     public MacroIndicator(Integer year, String countryCode,
@@ -42,10 +38,6 @@ public class MacroIndicator {
         this.unemploymentRate = unemploymentRate;
         this.gdpGrowthRate = gdpGrowthRate;
     }
-
-    // ----------------------------------------------------------------
-    // Gettery i Settery
-    // ----------------------------------------------------------------
 
     public Integer getYear() { return year; }
     public void setYear(Integer year) { this.year = year; }
@@ -72,10 +64,6 @@ public class MacroIndicator {
     public void setPopulation(BigDecimal population) { this.population = population; }
 
     public Set<String> getImputedFields() { return imputedFields; }
-
-    // ----------------------------------------------------------------
-    // equals / hashCode – klucz: rok + kraj
-    // ----------------------------------------------------------------
 
     @Override
     public boolean equals(Object o) {

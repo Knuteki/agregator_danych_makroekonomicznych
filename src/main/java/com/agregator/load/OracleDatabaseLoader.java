@@ -146,10 +146,6 @@ public class OracleDatabaseLoader {
         return totalAffected;
     }
 
-    // ----------------------------------------------------------------
-    // Metody pomocnicze – prywatne
-    // ----------------------------------------------------------------
-
     private int upsertAll(Connection conn, List<AgregatedRecord> records) throws SQLException {
         int affected = 0;
         try (PreparedStatement ps = conn.prepareStatement(MERGE_SQL)) {

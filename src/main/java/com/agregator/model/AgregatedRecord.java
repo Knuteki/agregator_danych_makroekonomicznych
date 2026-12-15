@@ -23,18 +23,15 @@ public class AgregatedRecord {
     private Integer year;
     private String countryCode;
 
-    // --- Wskazniki makroekonomiczne (zrodlo: World Bank API) ---
     private BigDecimal inflationRate;
     private BigDecimal unemploymentRate;
     private BigDecimal gdpGrowthRate;
 
-    // --- Dane box-office (zrodlo: TMDB API) ---
     private BigDecimal totalBoxOfficeUSD;
     private Integer moviesCount;
     private String topMovieTitle;
     private BigDecimal topMovieRevenueUSD;
 
-    // --- Analiza efektu szminki (LipstickAnalyzer) ---
     private BigDecimal gdpPerCapitaGrowth;
     private BigDecimal consumptionPerCapitaGrowth;
     private BigDecimal population;
@@ -50,7 +47,6 @@ public class AgregatedRecord {
     private Boolean economicSlowdown;
     private String lipstickBasis;
     private LipstickEffect lipstickEffect;
-    // --- Porownanie ze zwyklym tempem i z innymi wydatkami ---
     private BigDecimal assessedGrowthPct;
     private BigDecimal usualGrowthPct;
     private BigDecimal excessGrowthPp;
@@ -67,10 +63,6 @@ public class AgregatedRecord {
     private Set<String> imputedFields = Set.of();
 
     private LocalDateTime createdAt;
-
-    // ----------------------------------------------------------------
-    // Konstruktory
-    // ----------------------------------------------------------------
 
     public AgregatedRecord() {
         this.createdAt = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
@@ -91,10 +83,6 @@ public class AgregatedRecord {
         this.moviesCount = moviesCount;
         this.topMovieTitle = topMovieTitle;
     }
-
-    // ----------------------------------------------------------------
-    // Gettery i Settery
-    // ----------------------------------------------------------------
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -206,10 +194,6 @@ public class AgregatedRecord {
     public Map<SpendingCategory, BigDecimal> getCategoryGrowth() { return categoryGrowth; }
 
     public Map<SpendingCategory, BigDecimal> getCategoryExcess() { return categoryExcess; }
-
-    // ----------------------------------------------------------------
-    // equals / hashCode – klucz: rok + kraj (jeden rekord per rok per kraj)
-    // ----------------------------------------------------------------
 
     @Override
     public boolean equals(Object o) {

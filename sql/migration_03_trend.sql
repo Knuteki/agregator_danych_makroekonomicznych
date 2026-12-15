@@ -1,4 +1,3 @@
--- Uruchom raz, jesli tabela juz istnieje (po migration_02_efekt_szminki.sql).
 ALTER TABLE EFEKT_SZMINKI_ANALIZA ADD (
     OCENIANY_WZROST_PROC           NUMBER(14, 4),
     ZWYKLY_WZROST_PROC             NUMBER(14, 4),

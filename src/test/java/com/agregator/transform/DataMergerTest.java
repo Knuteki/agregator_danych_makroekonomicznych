@@ -151,10 +151,6 @@ class DataMergerTest {
             "Pusta lista makro -> pusta lista wynikowa");
     }
 
-    // ================================================================
-    // Metody pomocnicze – factory
-    // ================================================================
-
     private MacroIndicator macro(int year, String country,
                                   double infl, double unemp, double gdp) {
         return new MacroIndicator(year, country, bd(infl), bd(unemp), bd(gdp));

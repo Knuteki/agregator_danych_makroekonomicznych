@@ -1,4 +1,3 @@
--- Uruchom raz, jesli tabela juz istnieje (po migration_01_top_film_przychod.sql).
 ALTER TABLE EFEKT_SZMINKI_ANALIZA ADD (
     BEZROBOCIE_ZMIANA_PP       NUMBER(10, 4),
     PKB_OS_WZROST_PROC         NUMBER(10, 4),
