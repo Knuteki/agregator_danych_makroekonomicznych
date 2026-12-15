@@ -1,9 +1,5 @@
 package com.agregator.model;
 
-/**
- * Kategorie wydatkow gospodarstw (Eurostat, COICOP 2018) porownywane z kultura.
- * Efekt szminki to przesuniecie z duzych zakupow na male przyjemnosci.
- */
 public enum SpendingCategory {
     CARS("CP071", "cars", false),
     HOLIDAYS("CP098", "holidays", false),
@@ -22,7 +18,6 @@ public enum SpendingCategory {
 
     public String coicop() { return coicop; }
 
-    /** Nazwa pola w danych dashboardu. */
     public String key() { return key; }
 
     public boolean smallPleasure() { return smallPleasure; }

@@ -4,13 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Argumenty CLI. Nieprawidlowe wartosci zglaszane sa jako IllegalArgumentException.
- *
- * @param countries surowa lista krajow albo null, jesli nie podano --countries
- */
 record CliArgs(int startYear, int endYear, String countries) {
-
     private static final int MIN_YEAR = 1960;
 
     static CliArgs parse(String[] args, int currentYear, int defaultStartYear) {
@@ -45,7 +39,6 @@ record CliArgs(int startYear, int endYear, String countries) {
         return new CliArgs(start, endYear, countries);
     }
 
-    /** "pl, DE;us" -> [PL, DE, US]. Separatory: przecinek, srednik, biale znaki. */
     static List<String> parseCountries(String raw) {
         List<String> codes = Arrays.stream(raw.split("[,;\\s]+"))
                 .filter(s -> !s.isEmpty())

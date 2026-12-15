@@ -15,13 +15,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.stream.IntStream;
 
-/**
- * Klient HTTP do TMDB API: top N filmow (wg przychodu) dla kazdego roku.
- *
- * Uwaga: przychod z TMDB jest GLOBALNY – nie istnieje w podziale na kraje.
- */
 public class TmdbClient implements AutoCloseable {
-
     private static final Logger log = LoggerFactory.getLogger(TmdbClient.class);
     private static final String BASE_URL = "https://api.themoviedb.org/3";
     private static final int PAGE_SIZE = 20;
@@ -43,7 +37,6 @@ public class TmdbClient implements AutoCloseable {
         this.http = http;
     }
 
-    /** Future konczy sie wyjatkiem, jesli ktoregokolwiek zapytania nie udalo sie wykonac. */
     public CompletableFuture<List<MovieData>> fetchMoviesForYearsAsync(List<Integer> years) {
         log.info("[TMDB] Start pobierania filmow dla {} lat, top {} per rok", years.size(), topN);
 

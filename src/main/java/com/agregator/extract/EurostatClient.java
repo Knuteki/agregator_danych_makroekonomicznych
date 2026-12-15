@@ -17,13 +17,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
-/**
- * Klient Eurostatu: krajowe wydatki gospodarstw na uslugi kulturalne (CP096: m.in. kina,
- * teatry, koncerty, muzea) oraz kategorie z {@link SpendingCategory}. Zbior nama_10_cp18 nie obejmuje krajow spoza UE/EFTA
- * (np. US, GB) – dla nich wynik jest pusty.
- */
 public class EurostatClient implements AutoCloseable {
-
     private static final Logger log = LoggerFactory.getLogger(EurostatClient.class);
     private static final String BASE_URL =
             "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data";
@@ -33,7 +27,6 @@ public class EurostatClient implements AutoCloseable {
     private static final String CULTURE = "CP096";
     private static final String TOTAL   = "TOTAL";
 
-    /** Kody Eurostatu inne niz ISO. */
     private static final Map<String, String> ISO_TO_GEO =
             Map.of("GR", "EL", "GB", "UK", "EU", "EU27_2020", "XC", "EA20");
 
@@ -97,7 +90,6 @@ public class EurostatClient implements AutoCloseable {
         return result;
     }
 
-    /** JSON-stat: plaska tablica wartosci, ostatni wymiar zmienia sie najszybciej. */
     private Map<String, BigDecimal> readJsonStat(JsonNode root) {
         Map<String, BigDecimal> result = new HashMap<>();
         List<String> dims = new ArrayList<>();
@@ -119,7 +111,6 @@ public class EurostatClient implements AutoCloseable {
         return result;
     }
 
-    /** Kody wymiaru w kolejnosci ich indeksow. */
     private static List<String> keys(JsonNode root, String dim) {
         JsonNode index = root.path("dimension").path(dim).path("category").path("index");
         String[] ordered = new String[index.size()];

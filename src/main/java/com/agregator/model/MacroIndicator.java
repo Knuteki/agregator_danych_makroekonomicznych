@@ -5,17 +5,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 
-/**
- * Reprezentuje wskazniki makroekonomiczne dla danego kraju i roku.
- * Dane pobierane z World Bank API.
- *
- * Wskazniki World Bank:
- *   FP.CPI.TOTL.ZG  – inflacja CPI (%)
- *   SL.UEM.TOTL.ZS  – stopa bezrobocia (% sily roboczej)
- *   NY.GDP.MKTP.KD.ZG – realny wzrost PKB (%)
- */
 public class MacroIndicator {
-
     private Integer year;
     private String countryCode;
     private BigDecimal inflationRate;
