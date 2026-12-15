@@ -65,6 +65,7 @@ public class DashboardGenerator {
             num(n, "relativeExcess", r.getRelativeExcessPp());
             num(n, "smallExcess", r.getSmallPleasuresExcessPp());
             num(n, "bigExcess", r.getBigPurchasesExcessPp());
+            num(n, "coverage", r.getWorldCoveragePct());
             ObjectNode growth = n.putObject("categoryGrowth");
             ObjectNode excess = n.putObject("categoryExcess");
             for (SpendingCategory category : SpendingCategory.values()) {

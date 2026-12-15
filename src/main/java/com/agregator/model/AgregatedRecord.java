@@ -29,6 +29,7 @@ public class AgregatedRecord {
     private BigDecimal culturePerCapitaEUR;
     private BigDecimal cultureRealPerCapitaEUR;
     private BigDecimal cultureRealLevel;
+    private BigDecimal worldCoveragePct;
     private BigDecimal cultureRealGrowthPct;
     private BigDecimal cultureSharePct;
     private BigDecimal cultureShareChange;
@@ -119,6 +120,9 @@ public class AgregatedRecord {
 
     public BigDecimal getCulturePerCapitaEUR() { return culturePerCapitaEUR; }
     public void setCulturePerCapitaEUR(BigDecimal culturePerCapitaEUR) { this.culturePerCapitaEUR = culturePerCapitaEUR; }
+
+    public BigDecimal getWorldCoveragePct() { return worldCoveragePct; }
+    public void setWorldCoveragePct(BigDecimal worldCoveragePct) { this.worldCoveragePct = worldCoveragePct; }
 
     public BigDecimal getCultureRealLevel() { return cultureRealLevel; }
     public void setCultureRealLevel(BigDecimal cultureRealLevel) { this.cultureRealLevel = cultureRealLevel; }

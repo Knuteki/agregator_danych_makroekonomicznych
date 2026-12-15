@@ -72,6 +72,7 @@ src/main/java/com/agregator/
 ├── transform/
 │   ├── DataCleaner.java           # Deduplication, imputation, outlier removal
 │   ├── LipstickAnalyzer.java      # Wskaźniki i ocena efektu szminki
+│   ├── WorldAggregator.java       # Agregat SWIAT: średnia ważona z krajów z danymi
 │   ├── EventCatalog.java          # Lista wojen i kryzysów z events.csv
 │   └── DataMerger.java            # Merge makro + filmy wg klucza roku
 ├── load/
@@ -161,7 +162,7 @@ Jeśli masz Oracle, uruchom schemat:
 sqlplus system/oracle@localhost:1521:XE @sql/schema.sql
 ```
 
-Jeśli tabela już istnieje, zamiast tego uruchom raz kolejno `sql/migration_01_top_film_przychod.sql`, `sql/migration_02_efekt_szminki.sql`, `sql/migration_03_trend.sql` i `sql/migration_04_wydarzenia.sql`.
+Jeśli tabela już istnieje, zamiast tego uruchom raz kolejno `sql/migration_01_top_film_przychod.sql`, `sql/migration_02_efekt_szminki.sql`, `sql/migration_03_trend.sql`, `sql/migration_04_wydarzenia.sql` i `sql/migration_05_swiat.sql`.
 
 ---
 
@@ -241,7 +242,8 @@ year;country_code;inflation_rate_pct;unemployment_rate_pct;gdp_growth_rate_pct;t
 | `box_office_real_usd2010`, `box_office_real_growth_pct` | globalny box-office w USD z 2010 r. (CPI USA) |
 | `pandemic_year` | TAK dla 2020–2022 (2022 = odbicie po lockdownach) |
 | `economic_slowdown` | konsumpcja na osobę < 0, albo PKB na osobę < 0 razem z bezrobociem ≥ +0,5 pkt proc. (sam wzrost bezrobocia lub sam spadek PKB nie wystarcza) |
-| `lipstick_basis` | `KULTURA_KRAJ` albo `BOX_OFFICE_SWIAT` (tylko WLD) |
+| `lipstick_basis` | `KULTURA_KRAJ` (UE), `REKREACJA_OECD` (GB, US), `BOX_OFFICE_SWIAT` (WLD) albo `SUMA_KRAJOW` (SWIAT) |
+| `world_coverage_pct` | tylko dla `SWIAT`: jaki udział światowej konsumpcji prywatnej mają kraje wliczone do agregatu |
 | `lipstick_effect` | `TAK`, `CZESCIOWY`, `NIE`, `BRAK_SPOWOLNIENIA`, `BRAK_DANYCH`, `PANDEMIA`, `WOJNA` (reguła poniżej) |
 | `event_type`, `event_name` | wojna lub kryzys w danym roku (z `events.csv`) |
 | `assessed_growth_pct`, `usual_growth_pct` | oceniany wzrost wydatków na osobę i zwykłe tempo w tym kraju |
@@ -258,6 +260,12 @@ year;country_code;inflation_rate_pct;unemployment_rate_pct;gdp_growth_rate_pct;t
 - `CZESCIOWY` – przewaga jak wyżej, ale wydatki na kulturę nie wzrosły (spadły mniej niż konsumpcja),
 - `NIE` – w pozostałych przypadkach,
 - `BRAK_DANYCH` – m.in. gdy kraj ma mniej niż 5 lat zwykłych z danymi.
+
+**Wiersz `SWIAT`** to średnia ważona wzrostów z krajów, które mają dane o wydatkach (UE, GB, USA), z wagami wydatków
+prywatnych w USD z poprzedniego roku (World Bank, `NE.CON.PRVT.CD`), w latach z danymi z co najmniej 5 krajów
+i z pokryciem co najmniej 30% światowej konsumpcji prywatnej. Konsumpcję, PKB, bezrobocie i kategorie wydatków
+agreguje się tak samo, a spowolnienie i ocenę liczy się jak dla kraju. Nie obejmuje m.in. Chin, Indii i Brazylii,
+więc nie jest miarą całego świata. Wiersze `WLD` (box office) i `SWIAT` nie wchodzą do zbiorczych liczb w dashboardzie.
 
 **Wojny i kryzysy** są wpisane w `src/main/resources/events.csv` (daty przybliżone, można je edytować;
 po zmianie trzeba przebudować JAR). `WOJNA_W_KRAJU` wyłącza rok z oceny i ze zwykłego tempa,

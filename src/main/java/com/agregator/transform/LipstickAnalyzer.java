@@ -80,9 +80,7 @@ public class LipstickAnalyzer {
         for (AgregatedRecord r : records) {
             AgregatedRecord prev = byKey.get(key(r.getCountryCode(), r.getYear() - 1));
             if (prev != null) addChanges(r, prev);
-            r.setPandemicYear(PANDEMIC_YEARS.contains(r.getYear()));
-            tagEvent(r);
-            r.setEconomicSlowdown(slowdown(r));
+            classify(r);
             if (WORLD.equals(r.getCountryCode())) r.setLipstickBasis("BOX_OFFICE_SWIAT");
             else if (r.getLipstickBasis() == null) r.setLipstickBasis("KULTURA_KRAJ");
         }
@@ -91,6 +89,17 @@ public class LipstickAnalyzer {
                 .collect(Collectors.groupingBy(AgregatedRecord::getCountryCode))
                 .values().forEach(this::assessCountrySeries);
         log.info("[Analyzer] Oceniono {} rekordow", records.size());
+    }
+
+    public void assessAggregate(List<AgregatedRecord> series) {
+        series.forEach(this::classify);
+        assessCountrySeries(series);
+    }
+
+    private void classify(AgregatedRecord r) {
+        r.setPandemicYear(PANDEMIC_YEARS.contains(r.getYear()));
+        tagEvent(r);
+        r.setEconomicSlowdown(slowdown(r));
     }
 
     private void tagEvent(AgregatedRecord r) {

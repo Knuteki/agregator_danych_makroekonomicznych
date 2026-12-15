@@ -54,6 +54,7 @@ public class OracleDatabaseLoader {
         new Column("WYCIECZKI_WZROST_PROC", "NUMBER", r -> r.getCategoryGrowth().get(SpendingCategory.HOLIDAYS)),
         new Column("HIGIENA_KOSMETYKI_WZROST_PROC", "NUMBER", r -> r.getCategoryGrowth().get(SpendingCategory.PERSONAL_CARE)),
         new Column("GASTRONOMIA_WZROST_PROC", "NUMBER", r -> r.getCategoryGrowth().get(SpendingCategory.RESTAURANTS)),
+        new Column("POKRYCIE_SWIATA_PROC", "NUMBER", AgregatedRecord::getWorldCoveragePct),
         new Column("RODZAJ_WYDARZENIA", "VARCHAR2(4000)", r -> r.getEventType() != null ? r.getEventType().name() : null),
         new Column("WYDARZENIE", "VARCHAR2(4000)", AgregatedRecord::getEventName),
         new Column("POLA_UZUPELNIONE", "VARCHAR2(4000)", r -> String.join("|", r.getImputedFields())));

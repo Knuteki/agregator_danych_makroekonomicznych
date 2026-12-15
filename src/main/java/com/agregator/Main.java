@@ -15,6 +15,7 @@ import com.agregator.model.MovieData;
 import com.agregator.transform.DataCleaner;
 import com.agregator.transform.DataMerger;
 import com.agregator.transform.LipstickAnalyzer;
+import com.agregator.transform.WorldAggregator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -95,6 +96,7 @@ public class Main {
         List<MovieData>      rawMovies;
         List<HouseholdSpending> culture;
         Map<Integer, BigDecimal> usCpi;
+        Map<String, BigDecimal> consumptionWeights;
 
         try (WorldBankClient worldBankClient = new WorldBankClient(countryCodes, fetchStart, endYear);
              EurostatClient eurostatClient   = new EurostatClient();
@@ -106,6 +108,7 @@ public class Main {
                     tmdbClient.fetchMoviesForYearsAsync(years);
 
             CompletableFuture<Map<Integer, BigDecimal>> cpiFuture = worldBankClient.fetchUsCpiAsync();
+            CompletableFuture<Map<String, BigDecimal>> weightsFuture = worldBankClient.fetchHouseholdConsumptionUsdAsync();
             CompletableFuture<List<HouseholdSpending>> cultureFuture = macroFuture.thenCompose(macro -> {
                 List<String> codes = macro.stream().map(MacroIndicator::getCountryCode).distinct().toList();
                 CompletableFuture<List<HouseholdSpending>> eurostat = eurostatClient.fetchAsync(
@@ -117,6 +120,7 @@ public class Main {
             rawMacro  = macroFuture.join();
             culture   = cultureFuture.join();
             usCpi     = cpiFuture.join();
+            consumptionWeights = weightsFuture.join();
             rawMovies = moviesFuture.join();
         } catch (CompletionException e) {
             String message = e.getCause() != null ? e.getCause().getMessage() : e.getMessage();
@@ -140,8 +144,10 @@ public class Main {
 
         DataMerger merger               = new DataMerger();
         List<AgregatedRecord> all       = merger.merge(cleanMacro, cleanMovies);
-        new LipstickAnalyzer().analyze(all, culture, usCpi);
-        List<AgregatedRecord> merged    = all.stream()
+        LipstickAnalyzer analyzer       = new LipstickAnalyzer();
+        analyzer.analyze(all, culture, usCpi);
+        List<AgregatedRecord> world     = new WorldAggregator(analyzer).aggregate(all, consumptionWeights);
+        List<AgregatedRecord> merged    = Stream.concat(all.stream(), world.stream())
                 .filter(r -> r.getYear() >= startYear)
                 .toList();
         log.info("[TRANSFORM] Scalono {} rekordow AgregatedRecord", merged.size());
