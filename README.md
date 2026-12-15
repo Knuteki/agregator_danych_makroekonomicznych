@@ -10,8 +10,9 @@
 W okresach spowolnienia gospodarczego konsumenci rezygnują z dużych zakupów,
 ale częściej sięgają po drobne przyjemności (kino, kosmetyki).
 
-Program sprawdza to, porównując wzrost wydatków w latach spowolnienia ze **zwykłym tempem**
-tego samego kraju (mediana z lat bez spowolnienia i pandemii).
+Program sprawdza to, porównując wydatki na kulturę z całą konsumpcją: w latach spowolnienia liczy, o ile kultura
+wypadła lepiej niż konsumpcja, i zestawia to ze **zwykłą różnicą** tego samego kraju (mediana z lat bez spowolnienia i pandemii).
+Dodatkowo dashboard szacuje, jak mocno wydatki na kulturę reagują na zmianę konsumpcji (przedział ufności z losowania całych lat).
 
 Aplikacja umożliwia analizę korelacji między:
 
@@ -168,7 +169,7 @@ Jeśli tabela już istnieje, zamiast tego uruchom raz kolejno `sql/migration_01_
 Po zapisie CSV program generuje **dashboard HTML** (`dashboard_efekt_szminki.html`) – jeden plik,
 który otwierasz w przeglądarce, bez internetu:
 
-- ocena ogólna liczona z danych: czy widać efekt, sprawdziany, możliwe wyjaśnienia i sposób obliczenia,
+- ocena ogólna liczona z danych: czy widać efekt, cztery sprawdziany (w tym reakcja kultury na konsumpcję z przedziałem 95%), możliwe wyjaśnienia i sposób obliczenia,
 - kafelki z liczbą lat z efektem TAK / CZĘŚCIOWY / NIE,
 - mapa „kraj × rok” z oceną reguł (najedź, aby zobaczyć liczby),
 - tabela lat spowolnienia według wojen i kryzysów,
@@ -238,13 +239,13 @@ year;country_code;inflation_rate_pct;unemployment_rate_pct;gdp_growth_rate_pct;t
 | `culture_share_pct`, `culture_share_change_pp` | udział w konsumpcji i jego zmiana |
 | `box_office_real_usd2010`, `box_office_real_growth_pct` | globalny box-office w USD z 2010 r. (CPI USA) |
 | `pandemic_year` | TAK dla 2020–2022 (2022 = odbicie po lockdownach) |
-| `economic_slowdown` | konsumpcja lub PKB na osobę < 0, albo bezrobocie ≥ +0,5 pkt proc. |
+| `economic_slowdown` | konsumpcja na osobę < 0, albo PKB na osobę < 0 razem z bezrobociem ≥ +0,5 pkt proc. (sam wzrost bezrobocia lub sam spadek PKB nie wystarcza) |
 | `lipstick_basis` | `KULTURA_KRAJ` albo `BOX_OFFICE_SWIAT` (tylko WLD) |
 | `lipstick_effect` | `TAK`, `CZESCIOWY`, `NIE`, `BRAK_SPOWOLNIENIA`, `BRAK_DANYCH`, `PANDEMIA`, `WOJNA` (reguła poniżej) |
 | `event_type`, `event_name` | wojna lub kryzys w danym roku (z `events.csv`) |
 | `assessed_growth_pct`, `usual_growth_pct` | oceniany wzrost wydatków na osobę i zwykłe tempo w tym kraju |
 | `excess_growth_pp` | różnica: oceniany wzrost minus zwykłe tempo |
-| `relative_excess_pp` | o ile przewaga nad wzrostem całej konsumpcji była większa niż zwykle |
+| `relative_excess_pp` | o ile przewaga nad wzrostem całej konsumpcji była większa niż zwykle (podstawa oceny) |
 | `small_pleasures_excess_pp` | średnie odchylenie: kultura, kosmetyki i higiena (CP131), gastronomia (CP111) |
 | `big_purchases_excess_pp` | średnie odchylenie: samochody (CP071), wycieczki zorganizowane (CP098) |
 | `cars_growth_pct`, `holidays_growth_pct`, `personal_care_growth_pct`, `restaurants_growth_pct` | realna zmiana r/r na osobę |
@@ -252,8 +253,8 @@ year;country_code;inflation_rate_pct;unemployment_rate_pct;gdp_growth_rate_pct;t
 
 **Reguła oceny** (tylko lata spowolnienia):
 
-- `TAK` – wydatki na kulturę (dla WLD: box office) realnie wzrosły **i** rosły szybciej niż zwykle,
-- `CZESCIOWY` – nie spełniono `TAK`, ale na tle całej konsumpcji było lepiej niż zwykle,
+- `TAK` – wydatki na kulturę (dla WLD: box office) realnie wzrosły **i** ich przewaga nad całą konsumpcją była większa niż zwykle (`relative_excess_pp` > 0),
+- `CZESCIOWY` – przewaga jak wyżej, ale wydatki na kulturę nie wzrosły (spadły mniej niż konsumpcja),
 - `NIE` – w pozostałych przypadkach,
 - `BRAK_DANYCH` – m.in. gdy kraj ma mniej niż 5 lat zwykłych z danymi.
 

@@ -80,7 +80,7 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
 
   <section class="card">
     <h2>Ocena reguł: kraj × rok</h2>
-    <div class="sub">Czy w roku spowolnienia realne wydatki na kulturę (kraje UE) lub światowy box office (WLD) rosły szybciej niż zwykle w tym kraju. Zwykłe tempo = mediana z lat bez spowolnienia i pandemii. Najedź na komórkę, aby zobaczyć liczby.</div>
+    <div class="sub">Czy w roku spowolnienia realne wydatki na kulturę (kraje UE) lub światowy box office (WLD) wzrosły i wypadły lepiej niż cała konsumpcja, ponad zwykłą różnicę w tym kraju. Zwykła różnica = mediana z lat bez spowolnienia i pandemii. Najedź na komórkę, aby zobaczyć liczby.</div>
     <div class="legend" id="heat-legend"></div>
     <div class="heat chart" id="heat"></div>
   </section>
@@ -158,9 +158,9 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
     for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
 
   const EFFECT = {
-    TAK: {label: 'Tak', sym: '✓', fill: 'var(--good)', ink: '#fff', desc: 'wydatki rosły szybciej niż zwykle'},
-    CZESCIOWY: {label: 'Częściowy', sym: '~', fill: 'var(--warning)', ink: '#191919', desc: 'lepiej niż zwykle tylko na tle całej konsumpcji'},
-    NIE: {label: 'Nie', sym: '✗', fill: 'var(--critical)', ink: '#fff', desc: 'nie lepiej niż zwykle'},
+    TAK: {label: 'Tak', sym: '✓', fill: 'var(--good)', ink: '#fff', desc: 'wydatki wzrosły i wypadły lepiej niż cała konsumpcja'},
+    CZESCIOWY: {label: 'Częściowy', sym: '~', fill: 'var(--warning)', ink: '#191919', desc: 'wydatki nie wzrosły, ale spadły mniej niż cała konsumpcja'},
+    NIE: {label: 'Nie', sym: '✗', fill: 'var(--critical)', ink: '#fff', desc: 'nie lepiej niż cała konsumpcja'},
     BRAK_SPOWOLNIENIA: {label: 'Brak spowolnienia', sym: '', fill: 'var(--neutral)', ink: 'var(--text-secondary)', desc: 'nie było czego oceniać'},
     PANDEMIA: {label: 'Pandemia', sym: 'P', fill: 'var(--pandemic)', ink: '#191919', desc: 'lata 2020–2022, kina zamknięte'},
     WOJNA: {label: 'Wojna w kraju', sym: 'W', fill: 'var(--text-secondary)', ink: 'var(--surface-1, #fff)', desc: 'rok wyłączony z oceny'},
@@ -169,15 +169,16 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
   document.getElementById('subtitle').textContent =
     `Lata ${years[0]}–${years[years.length - 1]} · kraje: ${countries.join(', ')} · wygenerowano ${D.generatedAt.replace('T', ' ')}`;
 
-  const cnt = e => R.filter(r => r.effect === e).length;
+  const EU = R.filter(r => r.country !== 'WLD');
+  const cnt = e => EU.filter(r => r.effect === e).length;
   const assessed = cnt('TAK') + cnt('CZESCIOWY') + cnt('NIE');
   const kpis = [
-    [assessed, 'lat spowolnienia z oceną', null],
+    [assessed, 'lat spowolnienia z oceną (bez WLD)', null],
     [cnt('TAK'), 'efekt szminki: tak', 'var(--good)'],
     [cnt('CZESCIOWY'), 'efekt częściowy', 'var(--warning)'],
     [cnt('NIE'), 'efekt szminki: nie', 'var(--critical)'],
     [assessed ? Math.round(100 * cnt('TAK') / assessed) + '%' : '–', 'trafień „tak” wśród ocenionych', null],
-    [cnt('PANDEMIA'), 'wierszy pominiętych (pandemia)', 'var(--pandemic)']
+    [cnt('PANDEMIA'), 'wierszy pominiętych (pandemia, bez WLD)', 'var(--pandemic)']
   ];
   document.getElementById('kpis').innerHTML = kpis.map(([v, l, c]) =>
     `<div class="kpi"><div class="v">${v}</div><div class="l">${c ? `<span class="dot" style="background:${c}"></span>` : ''}${esc(l)}</div></div>`).join('');
@@ -308,11 +309,37 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
     return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   const slowRows = R.filter(r => r.slowdown && !r.pandemic && r.effect !== 'WOJNA' && r.country !== 'WLD');
 
+  function elasticity(eu) {
+    const pts = eu.filter(r => !r.pandemic && r.effect !== 'WOJNA' && r.consumptionPc != null && r.cultureGrowth != null);
+    const slope = rows => {
+      const sums = new Map();
+      rows.forEach(r => { const q = sums.get(r.country) || {n: 0, x: 0, y: 0}; q.n++; q.x += r.consumptionPc; q.y += r.cultureGrowth; sums.set(r.country, q); });
+      let sxy = 0, sxx = 0;
+      rows.forEach(r => { const q = sums.get(r.country), dx = r.consumptionPc - q.x / q.n, dy = r.cultureGrowth - q.y / q.n; sxy += dx * dy; sxx += dx * dx; });
+      return sxx ? sxy / sxx : null;
+    };
+    const byYear = new Map();
+    pts.forEach(r => { if (!byYear.has(r.year)) byYear.set(r.year, []); byYear.get(r.year).push(r); });
+    const ys = [...byYear.keys()];
+    if (ys.length < 8 || pts.length < 30) return null;
+    let a = 1;
+    const rnd = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const draws = [];
+    for (let i = 0; i < 1000; i++) {
+      const rows = [];
+      for (let k = 0; k < ys.length; k++) rows.push(...byYear.get(ys[Math.floor(rnd() * ys.length)]));
+      const b = slope(rows); if (b != null) draws.push(b);
+    }
+    draws.sort((x, y) => x - y);
+    return {b: slope(pts), lo: draws[Math.floor(.025 * draws.length)], hi: draws[Math.ceil(.975 * draws.length) - 1], n: pts.length};
+  }
+
   (function overview() {
     const eu = R.filter(r => r.country !== 'WLD');
     const judged = r => ['TAK', 'CZESCIOWY', 'NIE'].includes(r.effect);
     const slow = eu.filter(judged);
-    const normal = eu.filter(r => r.effect === 'BRAK_SPOWOLNIENIA' && r.assessedGrowth != null && r.usualGrowth != null);
+    const normal = eu.filter(r => r.effect === 'BRAK_SPOWOLNIENIA' && r.assessedGrowth != null && r.relativeExcess != null);
     const pct = (a, b) => b ? Math.round(100 * a / b) : null;
     const med = (rows, f) => median(rows.map(f).filter(x => x != null));
     const show = v => v == null ? '–' : v + '%';
@@ -321,37 +348,41 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
     const smallWins = rows => pct(pairs(rows).filter(r => r.smallExcess > r.bigExcess).length, pairs(rows).length);
 
     const yesSlow = share(slow);
-    const yesNormal = pct(normal.filter(r => r.assessedGrowth > 0 && r.excessGrowth > 0).length, normal.length);
-    const cultSlow = med(slow, r => r.excessGrowth), cultNormal = med(normal, r => r.excessGrowth);
-    const slowAll = slowRows;
-    const winSlow = smallWins(slowAll), winNormal = smallWins(eu.filter(r => r.effect === 'BRAK_SPOWOLNIENIA'));
+    const yesNormal = pct(normal.filter(r => r.assessedGrowth > 0 && r.relativeExcess > 0).length, normal.length);
+    const relSlow = med(slow, r => r.relativeExcess), relNormal = med(normal, r => r.relativeExcess);
+    const el1 = elasticity(eu);
+    const winSlow = smallWins(slowRows), winNormal = smallWins(eu.filter(r => r.effect === 'BRAK_SPOWOLNIENIA'));
     const t1 = yesSlow != null && yesNormal != null && yesSlow > yesNormal;
-    const t2 = cultSlow != null && cultSlow > 0;
-    const t3 = winSlow != null && winNormal != null && winSlow - winNormal >= 10;
+    const t2 = relSlow != null && relSlow > 0;
+    const t3 = el1 != null && el1.hi < 1;
+    const t4 = winSlow != null && winNormal != null && winSlow - winNormal >= 10;
     const enough = slow.length >= 10;
-    const found = enough && t1 && t2, partly = enough && !found && (t1 || t2);
+    const okMain = [t1, t2, t3].filter(Boolean).length;
+    const found = enough && okMain === 3, partly = enough && !found && okMain > 0;
 
     const [cls, mark, headline] = !enough ? ['var(--text-secondary)', '?', 'Za mało danych, żeby ocenić efekt szminki']
       : found ? ['var(--good)', '✓', 'Tak, w tych danych widać efekt szminki']
       : partly ? ['var(--warning)', '~', 'Efekt szminki widać tylko częściowo']
       : ['var(--critical)', '✗', 'Nie, w tych danych nie widać efektu szminki'];
 
+    const elText = el1 ? ` Wydatki na kulturę zmieniają się o ${nf(el1.b, 2)} pkt proc. na każdy 1 pkt proc. zmiany konsumpcji (przedział 95%: ${nf(el1.lo, 2)} do ${nf(el1.hi, 2)}).` : '';
     const answer = !enough ? `Do oceny jest tylko ${slow.length} przypadków spowolnienia.`
-      : found ? `W latach spowolnienia wydatki na kulturę częściej niż zwykle rosły szybciej od zwykłego tempa (${yesSlow}% wobec ${yesNormal}%).`
-      : partly ? `Tylko jeden z dwóch głównych sprawdzianów przemawia za hipotezą, więc dane nie dają jednoznacznej odpowiedzi.`
-      : `W latach spowolnienia ludzie nie zwiększali wydatków na kulturę ponad zwykłe tempo. Zdarzało się to w ${yesSlow}% przypadków, a w zwykłych latach w ${yesNormal}%.`
-        + (t3 ? ' Widać jedynie słabszy wzorzec: drobne przyjemności tracą mniej niż duże zakupy.' : '');
+      : found ? `W latach spowolnienia wydatki na kulturę wypadają lepiej niż cała konsumpcja (${yesSlow}% przypadków „tak” wobec ${yesNormal}% w zwykłych latach) i reagują na zmiany konsumpcji istotnie słabiej niż 1:1.${elText}`
+      : partly ? `Za hipotezą przemawia ${okMain} z 3 głównych sprawdzianów, więc dane nie dają jednoznacznej odpowiedzi.${elText}`
+      : `W latach spowolnienia wydatki na kulturę nie wypadały lepiej niż cała konsumpcja. „Tak” było w ${yesSlow}% przypadków spowolnienia, a w zwykłych latach w ${yesNormal}%.${elText}`
+        + (t4 ? ' Widać jedynie słabszy wzorzec: drobne przyjemności tracą mniej niż duże zakupy.' : '');
 
     const test = ok => ok ? '✓ Tak' : '✗ Nie';
     const tests = [
-      ['1. Kultura rośnie, i to szybciej niż zwykle (odsetek przypadków)', show(yesSlow), show(yesNormal), test(t1)],
-      ['2. Typowe (mediana) odchylenie kultury od zwykłego tempa', signed(cultSlow, 1, ' pp'), signed(cultNormal, 1, ' pp'), test(t2)],
-      ['3. Pomocniczo: drobne przyjemności wypadają lepiej niż duże zakupy (odsetek)', show(winSlow), show(winNormal), test(t3)]];
+      ['1. Kultura rośnie i wypada lepiej niż cała konsumpcja, ponad zwykłą różnicę (odsetek przypadków)', show(yesSlow), show(yesNormal), test(t1)],
+      ['2. Typowa (mediana) przewaga kultury nad całą konsumpcją, ponad zwykłą różnicę', signed(relSlow, 1, ' pp'), signed(relNormal, 1, ' pp'), test(t2)],
+      ['3. Reakcja wydatków na kulturę na zmianę konsumpcji, wszystkie lata, przedział 95% (1 = tak samo jak reszta; za hipotezą, gdy cały przedział poniżej 1)',
+        el1 ? `${nf(el1.b, 2)} (${nf(el1.lo, 2)} do ${nf(el1.hi, 2)})` : '–', '1,00', test(t3)],
+      ['4. Pomocniczo: drobne przyjemności wypadają lepiej niż duże zakupy (odsetek)', show(winSlow), show(winNormal), test(t4)]];
 
-    const cats = CATS.map(([k, label]) => ({label: label.toLowerCase(), v: med(slowAll, r => catValue(r, k))}))
+    const cats = CATS.map(([k, label]) => ({label: label.toLowerCase(), v: med(slowRows, r => catValue(r, k))}))
       .filter(c => c.v != null).sort((a, b) => b.v - a.v);
     const gaining = cats.filter(c => c.v > 0);
-    const rel = med(slow, r => r.relativeExcess);
     const named = slow.filter(r => ['KRYZYS_FINANSOWY', 'KRYZYS_STREFY_EURO', 'WSTRZAS_2001'].includes(r.eventType));
     const other = slow.filter(r => !r.eventType);
     const byCountry = [...new Set(slow.map(r => r.country))]
@@ -359,15 +390,18 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
     const mostly = byCountry.filter(x => share(x.rows) > 50).map(x => x.c);
     const never = byCountry.filter(x => share(x.rows) === 0).map(x => x.c);
     const world = R.filter(r => r.country === 'WLD' && judged(r));
+    const reaction = !el1 ? null : el1.hi < 0 ? 'Kultura rosła, gdy konsumpcja spadała (reakcja przeciwcykliczna).'
+      : el1.hi < 1 ? 'Kultura reaguje na zmiany konsumpcji słabiej niż przeciętny wydatek.'
+      : el1.lo > 1 ? 'Kultura reaguje na zmiany konsumpcji mocniej niż przeciętny wydatek.'
+      : 'Reakcji kultury nie da się statystycznie odróżnić od reakcji całej konsumpcji.';
 
     const traits = [
       cats.length ? `Typowe odchylenie od zwykłego tempa w spowolnieniu: ${cats.map(c => `${c.label} ${signed(c.v, 1, ' pp')}`).join(', ')}. `
         + (gaining.length ? `Zyskują: ${gaining.map(c => c.label).join(', ')}.` : 'Żadna z tych kategorii typowo nie zyskuje.') : null,
-      rel == null ? null : Math.abs(rel) < 1 ? 'Kultura zachowuje się mniej więcej tak jak cała konsumpcja.'
-        : `Na tle całej konsumpcji kultura wypada ${rel > 0 ? 'lepiej' : 'gorzej'} niż zwykle o ${nf(Math.abs(rel), 1)} pp.`,
+      reaction,
       named.length && other.length ? `W kryzysie finansowym, strefy euro i po 2001 r. warunek „tak” spełnia ${share(named)}% przypadków, w pozostałych spowolnieniach bez nazwanego wydarzenia ${share(other)}%.` : null,
       `Kraje, w których „tak” przeważa: ${mostly.join(', ') || 'brak'}. Kraje bez ani jednego „tak”: ${never.join(', ') || 'brak'} (kraje z co najmniej 4 ocenionymi latami).`,
-      world.length ? `Światowy box office na osobę w spowolnieniu: ${world.map(r => `${r.year} r. ${signed(r.assessedGrowth, 1, '%')}`).join(', ')}. To osobna miara i bardzo mała próba.` : null
+      world.length ? `Światowy box office na osobę w spowolnieniu: ${world.map(r => `${r.year} r. ${signed(r.assessedGrowth, 1, '%')}`).join(', ')}. To osobna miara i bardzo mała próba, niewliczana do powyższych liczb.` : null
     ].filter(Boolean);
 
     const why = found || partly ? [
@@ -377,25 +411,27 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
     ] : [
       'W spowolnieniu maleją dochody, więc ludzie ograniczają większość wydatków, także na kulturę.',
       '„Usługi kulturalne” to nie tylko kino, ale też teatry, koncerty i muzea, które nie muszą być tanią „szminką”.',
-      t3 ? 'Duże zakupy spadają mocniej, bo łatwiej je odłożyć. To zwykła cecha np. zakupu auta, a nie dowód efektu szminki.' : null
+      t4 ? 'Duże zakupy spadają mocniej, bo łatwiej je odłożyć. To zwykła cecha np. zakupu auta, a nie dowód efektu szminki.' : null
     ].filter(Boolean);
 
     const judgedCountries = new Set(slow.map(r => r.country));
     const noData = countries.filter(c => c !== 'WLD' && !judgedCountries.has(c));
     const early = slow.filter(r => r.year < 2023);
+    const slowYears = new Set(slow.map(r => r.year)).size;
     const method = [
       'Źródła: World Bank (PKB, konsumpcja, bezrobocie), Eurostat (wydatki gospodarstw w cenach stałych, na osobę), TMDB (box office, tylko cały świat).',
-      'Spowolnienie: spadek konsumpcji lub PKB na osobę albo wzrost bezrobocia o co najmniej 0,5 pkt proc.',
-      'Zwykłe tempo: mediana wzrostu w latach bez spowolnienia i pandemii w tym samym kraju (co najmniej 5 takich lat).',
-      '„Tak”: wydatki na kulturę wzrosły i rosły szybciej niż zwykle. O ocenie ogólnej decydują sprawdziany 1 i 2.',
-      `Próba: ${slow.length} przypadków spowolnienia w ${judgedCountries.size} krajach, lata ${years[0]}–${years[years.length - 1]}. Lata 2020–2022 i lata wojny w kraju nie są liczone.`,
+      'Spowolnienie: spadek konsumpcji na osobę albo jednoczesny spadek PKB na osobę i wzrost bezrobocia o co najmniej 0,5 pkt proc. Sam wzrost bezrobocia lub sam spadek PKB nie wystarcza.',
+      '„Tak”: wydatki na kulturę wzrosły, a ich przewaga nad wzrostem całej konsumpcji była większa niż zwykle w tym kraju. Zwykła różnica to mediana z lat bez spowolnienia i pandemii (co najmniej 5 takich lat).',
+      'Sprawdzian 3: nachylenie wzrostu wydatków na kulturę względem wzrostu konsumpcji, z osobnym poziomem dla każdego kraju (lata bez pandemii i wojny). Przedział 95% z losowania całych lat (1000 prób), bo w jednym roku kryzys dotyka wiele krajów naraz. Wynik poniżej 1 oznacza reakcję słabszą niż reszta konsumpcji, poniżej 0 – wzrost kultury przy spadku konsumpcji.',
+      'Ocena ogólna: „tak”, gdy spełnione są sprawdziany 1–3, „częściowo”, gdy któryś z nich, „nie”, gdy żaden. Sprawdzian 4 jest pomocniczy.',
+      `Próba: ${slow.length} przypadków spowolnienia w ${judgedCountries.size} krajach, ale tylko w ${slowYears} różnych latach, więc przypadki z jednego roku nie są niezależne. Lata ${years[0]}–${years[years.length - 1]}; lata 2020–2022 i lata wojny w kraju nie są liczone.`,
       early.length && early.length < slow.length ? `Lata od 2023 mogą zawierać odbicie po pandemii. Bez nich odsetek „tak” wynosi ${share(early)}%.` : null,
       noData.length ? `Bez oceny (brak danych): ${noData.join(', ')}.` : null,
       'Analiza pokazuje, co występuje razem, a nie co jest przyczyną.'
     ].filter(Boolean);
 
     const list = items => `<ul style="margin:6px 0 0;padding-left:20px">${items.map(i => `<li style="margin:4px 0">${esc(i)}</li>`).join('')}</ul>`;
-    const head = ['Sprawdzian', 'W spowolnieniu', 'W zwykłych latach', 'Za hipotezą?'];
+    const head = ['Sprawdzian', 'W spowolnieniu lub wynik', 'Zwykłe lata lub odniesienie', 'Za hipotezą?'];
     document.getElementById('overview').innerHTML = `
       <div class="sub">Ocena ogólna – liczona przez program z poniższych danych</div>
       <div style="font-size:20px;font-weight:650;margin:4px 0"><span style="color:${cls}">${mark}</span> ${esc(headline)}</div>

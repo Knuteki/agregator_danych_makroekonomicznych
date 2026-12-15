@@ -161,10 +161,20 @@ public class LipstickAnalyzer {
         BigDecimal gdp = r.getGdpPerCapitaGrowth();
         BigDecimal unemployment = r.getUnemploymentChange();
 
-        if (consumption != null && consumption.signum() < 0) return true;
-        if (gdp != null && gdp.signum() < 0) return true;
-        if (unemployment != null && unemployment.compareTo(UNEMPLOYMENT_RISE) >= 0) return true;
-        return consumption != null && gdp != null && unemployment != null ? false : null;
+        Boolean consumptionFell = consumption == null ? null : consumption.signum() < 0;
+        Boolean gdpFell = gdp == null ? null : gdp.signum() < 0;
+        Boolean unemploymentRose = unemployment == null ? null : unemployment.compareTo(UNEMPLOYMENT_RISE) >= 0;
+        return or(consumptionFell, and(gdpFell, unemploymentRose));
+    }
+
+    private static Boolean and(Boolean a, Boolean b) {
+        if (Boolean.FALSE.equals(a) || Boolean.FALSE.equals(b)) return false;
+        return a == null || b == null ? null : true;
+    }
+
+    private static Boolean or(Boolean a, Boolean b) {
+        if (Boolean.TRUE.equals(a) || Boolean.TRUE.equals(b)) return true;
+        return a == null || b == null ? null : false;
     }
 
     private LipstickEffect assess(AgregatedRecord r) {
@@ -172,12 +182,10 @@ public class LipstickAnalyzer {
         if (Boolean.TRUE.equals(r.getPandemicYear()))  return LipstickEffect.PANDEMIA;
         if (Boolean.FALSE.equals(r.getEconomicSlowdown())) return LipstickEffect.BRAK_SPOWOLNIENIA;
         BigDecimal growth = r.getAssessedGrowthPct();
-        BigDecimal excess = r.getExcessGrowthPp();
-        if (r.getEconomicSlowdown() == null || growth == null || excess == null) return LipstickEffect.BRAK_DANYCH;
-        if (growth.signum() > 0 && excess.signum() > 0) return LipstickEffect.TAK;
         BigDecimal relative = r.getRelativeExcessPp();
-        if (relative == null) return LipstickEffect.BRAK_DANYCH;
-        return relative.signum() > 0 ? LipstickEffect.CZESCIOWY : LipstickEffect.NIE;
+        if (r.getEconomicSlowdown() == null || growth == null || relative == null) return LipstickEffect.BRAK_DANYCH;
+        if (relative.signum() <= 0) return LipstickEffect.NIE;
+        return growth.signum() > 0 ? LipstickEffect.TAK : LipstickEffect.CZESCIOWY;
     }
 
     private static BigDecimal gapToConsumption(AgregatedRecord r) {
