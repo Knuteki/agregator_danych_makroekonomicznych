@@ -40,3 +40,10 @@ build/
 
 ### Wynik programu ###
 dashboard_efekt_szminki.html
+
+### Pliki lokalne ###
+.idea/dataSources.xml
+.idea/data_source_mapping.xml
+.idea/sqldialects.xml
+efekt_szminki_output.csv
+logs/
