@@ -74,6 +74,8 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
     <div class="sub" id="subtitle"></div>
   </header>
 
+  <section class="card" id="overview"></section>
+
   <section class="kpis" id="kpis"></section>
 
   <section class="card">
@@ -90,6 +92,7 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
   </section>
 
   <div class="filters" id="filters"><span class="lbl">Kraj:</span></div>
+  <div class="sub" style="margin-top:8px">Na wykresach: szare tło = spowolnienie. Fioletowe tło, linia przerywana i puste punkty = lata pandemii 2020–2022, pokazane dla ciągłości, ale <b>nie liczone do oceny</b>.</div>
 
   <section class="card">
     <h2>Małe przyjemności a duże zakupy w latach spowolnienia</h2>
@@ -101,7 +104,7 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
   <div class="grid g2">
     <section class="card">
       <h2>Odchylenie od zwykłego tempa w czasie</h2>
-      <div class="sub">Średnia dla małych przyjemności i dużych zakupów, pkt proc. Lata 2020–2022 pominięte.</div>
+      <div class="sub">Średnia dla małych przyjemności i dużych zakupów, pkt proc. Lata 2020–2022 (linia przerywana) nie liczą się do oceny.</div>
       <div class="legend"><span><i style="background:var(--series-1)"></i>Małe przyjemności</span><span><i style="background:var(--series-2)"></i>Duże zakupy</span></div>
       <div class="chart" id="ch-signal"></div>
     </section>
@@ -130,6 +133,10 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
 
   <section class="card">
     <h2>Dane źródłowe</h2>
+    <div class="filters" id="table-scope" style="margin:8px 0">
+      <button type="button" class="chip" data-all=""></button>
+      <button type="button" class="chip" data-all="1">Wszystkie kraje</button>
+    </div>
     <div class="sub" id="table-sub"></div>
     <div class="tablewrap"><table id="tbl"></table></div>
   </section>
@@ -241,6 +248,7 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
     const xs = years, bw = (W - m.l - m.r) / xs.length;
     const X = yr => m.l + (xs.indexOf(yr) + .5) * bw;
     const Y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+    const muted = yr => (bandsFrom || []).some(b => b.year === yr && (b.pandemic || b.war));
     (bandsFrom || []).forEach(b => el('rect', {x: X(b.year) - bw / 2, y: m.t, width: bw, height: H - m.t - m.b,
       fill: b.pandemic ? 'var(--band-pandemic)' : 'var(--band)'}, svg));
     for (let v = lo; v <= hi + 1e-9; v += step) {
@@ -254,11 +262,18 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
       if (type === 'bar') {
         vals.forEach(v => { const y0 = Y(0), y1 = Y(v.y), h = Math.max(1, Math.abs(y1 - y0)), w = Math.max(3, bw - 4);
           el('rect', {x: X(v.x) - w / 2, y: Math.min(y0, y1), width: w, height: h, rx: Math.min(3, w / 2),
-            fill: v.y < 0 ? 'var(--series-2)' : s.color}, svg); });
+            fill: v.y < 0 ? 'var(--series-2)' : s.color, 'fill-opacity': muted(v.x) ? .4 : 1}, svg); });
       } else {
-        let d = '', prev = null;
-        vals.forEach(v => { const i = xs.indexOf(v.x); d += (prev !== null && i === prev + 1 ? 'L' : 'M') + X(v.x) + ',' + Y(v.y); prev = i; });
-        el('path', {d, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}, svg);
+        let solid = '', dashed = '', prev = null;
+        vals.forEach(v => { const i = xs.indexOf(v.x);
+          if (prev && i === prev.i + 1) { const part = `M${X(prev.x)},${Y(prev.y)}L${X(v.x)},${Y(v.y)}`;
+            if (muted(prev.x) || muted(v.x)) dashed += part; else solid += part; }
+          prev = {i, x: v.x, y: v.y}; });
+        const line = {fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linecap': 'round'};
+        if (solid) el('path', {d: solid, ...line}, svg);
+        if (dashed) el('path', {d: dashed, ...line, 'stroke-dasharray': '2 5', opacity: .75}, svg);
+        vals.filter(v => muted(v.x)).forEach(v =>
+          el('circle', {cx: X(v.x), cy: Y(v.y), r: 3, fill: 'var(--surface-1)', stroke: s.color, 'stroke-width': 1.5}, svg));
       }
     });
     // warstwa najechania
@@ -277,7 +292,7 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
         rows += `<div class="r"><span><span class="dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${s.color};margin-right:6px"></span>${esc(s.name)}</span><b>${v && v.y != null ? nf(v.y, digits) + unit : '–'}</b></div>`;
         if (v && v.extra) rows += `<div class="s">${esc(v.extra)}</div>`; });
       const band = (bandsFrom || []).find(b => b.year === yr);
-      if (band) rows += `<div class="s">${band.pandemic ? 'rok pandemii' : 'rok spowolnienia'}</div>`;
+      if (band) rows += `<div class="s">${band.pandemic ? 'pandemia – nie liczy się do oceny' : band.war ? 'wojna – nie liczy się do oceny' : 'rok spowolnienia'}</div>`;
       const bb = box.getBoundingClientRect();
       t.show(`<b>${yr}</b>${rows}`, ev.clientX - bb.left, ev.clientY - bb.top);
     });
@@ -300,6 +315,108 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
   const median = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1;
     return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   const slowRows = R.filter(r => r.slowdown && !r.pandemic && r.effect !== 'WOJNA' && r.country !== 'WLD');
+
+  // ---------- ocena ogólna ----------
+  (function overview() {
+    const eu = R.filter(r => r.country !== 'WLD');
+    const judged = r => ['TAK', 'CZESCIOWY', 'NIE'].includes(r.effect);
+    const slow = eu.filter(judged);
+    const normal = eu.filter(r => r.effect === 'BRAK_SPOWOLNIENIA' && r.assessedGrowth != null && r.usualGrowth != null);
+    const pct = (a, b) => b ? Math.round(100 * a / b) : null;
+    const med = (rows, f) => median(rows.map(f).filter(x => x != null));
+    const show = v => v == null ? '–' : v + '%';
+    const share = rows => pct(rows.filter(r => r.effect === 'TAK').length, rows.length);
+    const pairs = rows => rows.filter(r => r.smallExcess != null && r.bigExcess != null);
+    const smallWins = rows => pct(pairs(rows).filter(r => r.smallExcess > r.bigExcess).length, pairs(rows).length);
+
+    const yesSlow = share(slow);
+    const yesNormal = pct(normal.filter(r => r.assessedGrowth > 0 && r.excessGrowth > 0).length, normal.length);
+    const cultSlow = med(slow, r => r.excessGrowth), cultNormal = med(normal, r => r.excessGrowth);
+    const slowAll = slowRows;
+    const winSlow = smallWins(slowAll), winNormal = smallWins(eu.filter(r => r.effect === 'BRAK_SPOWOLNIENIA'));
+    const t1 = yesSlow != null && yesNormal != null && yesSlow > yesNormal;
+    const t2 = cultSlow != null && cultSlow > 0;
+    const t3 = winSlow != null && winNormal != null && winSlow - winNormal >= 10;
+    const enough = slow.length >= 10;
+    const found = enough && t1 && t2, partly = enough && !found && (t1 || t2);
+
+    const [cls, mark, headline] = !enough ? ['var(--text-secondary)', '?', 'Za mało danych, żeby ocenić efekt szminki']
+      : found ? ['var(--good)', '✓', 'Tak, w tych danych widać efekt szminki']
+      : partly ? ['var(--warning)', '~', 'Efekt szminki widać tylko częściowo']
+      : ['var(--critical)', '✗', 'Nie, w tych danych nie widać efektu szminki'];
+
+    const answer = !enough ? `Do oceny jest tylko ${slow.length} przypadków spowolnienia.`
+      : found ? `W latach spowolnienia wydatki na kulturę częściej niż zwykle rosły szybciej od zwykłego tempa (${yesSlow}% wobec ${yesNormal}%).`
+      : partly ? `Tylko jeden z dwóch głównych sprawdzianów przemawia za hipotezą, więc dane nie dają jednoznacznej odpowiedzi.`
+      : `W latach spowolnienia ludzie nie zwiększali wydatków na kulturę ponad zwykłe tempo. Zdarzało się to w ${yesSlow}% przypadków, a w zwykłych latach w ${yesNormal}%.`
+        + (t3 ? ' Widać jedynie słabszy wzorzec: drobne przyjemności tracą mniej niż duże zakupy.' : '');
+
+    const test = ok => ok ? '✓ Tak' : '✗ Nie';
+    const tests = [
+      ['1. Kultura rośnie, i to szybciej niż zwykle (odsetek przypadków)', show(yesSlow), show(yesNormal), test(t1)],
+      ['2. Typowe (mediana) odchylenie kultury od zwykłego tempa', signed(cultSlow, 1, ' pp'), signed(cultNormal, 1, ' pp'), test(t2)],
+      ['3. Pomocniczo: drobne przyjemności wypadają lepiej niż duże zakupy (odsetek)', show(winSlow), show(winNormal), test(t3)]];
+
+    const cats = CATS.map(([k, label]) => ({label: label.toLowerCase(), v: med(slowAll, r => catValue(r, k))}))
+      .filter(c => c.v != null).sort((a, b) => b.v - a.v);
+    const gaining = cats.filter(c => c.v > 0);
+    const rel = med(slow, r => r.relativeExcess);
+    const named = slow.filter(r => ['KRYZYS_FINANSOWY', 'KRYZYS_STREFY_EURO', 'WSTRZAS_2001'].includes(r.eventType));
+    const other = slow.filter(r => !r.eventType);
+    const byCountry = [...new Set(slow.map(r => r.country))]
+      .map(c => ({c, rows: slow.filter(r => r.country === c)})).filter(x => x.rows.length >= 4);
+    const mostly = byCountry.filter(x => share(x.rows) > 50).map(x => x.c);
+    const never = byCountry.filter(x => share(x.rows) === 0).map(x => x.c);
+    const world = R.filter(r => r.country === 'WLD' && judged(r));
+
+    const traits = [
+      cats.length ? `Typowe odchylenie od zwykłego tempa w spowolnieniu: ${cats.map(c => `${c.label} ${signed(c.v, 1, ' pp')}`).join(', ')}. `
+        + (gaining.length ? `Zyskują: ${gaining.map(c => c.label).join(', ')}.` : 'Żadna z tych kategorii typowo nie zyskuje.') : null,
+      rel == null ? null : Math.abs(rel) < 1 ? 'Kultura zachowuje się mniej więcej tak jak cała konsumpcja.'
+        : `Na tle całej konsumpcji kultura wypada ${rel > 0 ? 'lepiej' : 'gorzej'} niż zwykle o ${nf(Math.abs(rel), 1)} pp.`,
+      named.length && other.length ? `W kryzysie finansowym, strefy euro i po 2001 r. warunek „tak” spełnia ${share(named)}% przypadków, w pozostałych spowolnieniach bez nazwanego wydarzenia ${share(other)}%.` : null,
+      `Kraje, w których „tak” przeważa: ${mostly.join(', ') || 'brak'}. Kraje bez ani jednego „tak”: ${never.join(', ') || 'brak'} (kraje z co najmniej 4 ocenionymi latami).`,
+      world.length ? `Światowy box office na osobę w spowolnieniu: ${world.map(r => `${r.year} r. ${signed(r.assessedGrowth, 1, '%')}`).join(', ')}. To osobna miara i bardzo mała próba.` : null
+    ].filter(Boolean);
+
+    const why = found || partly ? [
+      'Hipoteza zakłada, że rezygnując z dużych zakupów, ludzie częściej pozwalają sobie na tańsze przyjemności.',
+      'Kultura i kino są stosunkowo tanie, więc łatwiej je utrzymać mimo słabszych dochodów.',
+      'Na wynik mogą też wpływać czynniki, których analiza nie obejmuje, np. ceny biletów czy nowe kina.'
+    ] : [
+      'W spowolnieniu maleją dochody, więc ludzie ograniczają większość wydatków, także na kulturę.',
+      '„Usługi kulturalne” to nie tylko kino, ale też teatry, koncerty i muzea, które nie muszą być tanią „szminką”.',
+      t3 ? 'Duże zakupy spadają mocniej, bo łatwiej je odłożyć. To zwykła cecha np. zakupu auta, a nie dowód efektu szminki.' : null
+    ].filter(Boolean);
+
+    const judgedCountries = new Set(slow.map(r => r.country));
+    const noData = countries.filter(c => c !== 'WLD' && !judgedCountries.has(c));
+    const early = slow.filter(r => r.year < 2023);
+    const method = [
+      'Źródła: World Bank (PKB, konsumpcja, bezrobocie), Eurostat (wydatki gospodarstw w cenach stałych, na osobę), TMDB (box office, tylko cały świat).',
+      'Spowolnienie: spadek konsumpcji lub PKB na osobę albo wzrost bezrobocia o co najmniej 0,5 pkt proc.',
+      'Zwykłe tempo: mediana wzrostu w latach bez spowolnienia i pandemii w tym samym kraju (co najmniej 5 takich lat).',
+      '„Tak”: wydatki na kulturę wzrosły i rosły szybciej niż zwykle. O ocenie ogólnej decydują sprawdziany 1 i 2.',
+      `Próba: ${slow.length} przypadków spowolnienia w ${judgedCountries.size} krajach, lata ${years[0]}–${years[years.length - 1]}. Lata 2020–2022 i lata wojny w kraju nie są liczone.`,
+      early.length && early.length < slow.length ? `Lata od 2023 mogą zawierać odbicie po pandemii. Bez nich odsetek „tak” wynosi ${share(early)}%.` : null,
+      noData.length ? `Bez oceny (brak danych): ${noData.join(', ')}.` : null,
+      'Analiza pokazuje, co występuje razem, a nie co jest przyczyną.'
+    ].filter(Boolean);
+
+    const list = items => `<ul style="margin:6px 0 0;padding-left:20px">${items.map(i => `<li style="margin:4px 0">${esc(i)}</li>`).join('')}</ul>`;
+    const head = ['Sprawdzian', 'W spowolnieniu', 'W zwykłych latach', 'Za hipotezą?'];
+    document.getElementById('overview').innerHTML = `
+      <div class="sub">Ocena ogólna – liczona przez program z poniższych danych</div>
+      <div style="font-size:20px;font-weight:650;margin:4px 0"><span style="color:${cls}">${mark}</span> ${esc(headline)}</div>
+      <p style="margin:6px 0 0">${esc(answer)}</p>
+      <h2 style="margin-top:16px">Sprawdziany</h2>
+      <div style="overflow-x:auto"><table><thead><tr>${head.map((h, i) => `<th class="${i ? '' : 't'}">${h}</th>`).join('')}</tr></thead>
+        <tbody>${tests.map(row => `<tr><td class="t" style="white-space:normal">${esc(row[0])}</td>${row.slice(1).map(x => `<td style="text-align:right">${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <h2 style="margin-top:16px">Czym się to charakteryzuje</h2>${list(traits)}
+      <h2 style="margin-top:16px">${found ? 'Dlaczego efekt może występować' : 'Dlaczego efekt może nie występować'}</h2>
+      <div class="sub">Możliwe wyjaśnienia, których same dane nie dowodzą.</div>${list(why)}
+      <h2 style="margin-top:16px">Na jakiej podstawie to obliczono</h2>${list(method)}`;
+  })();
 
   // ---------- wydarzenia ----------
   (function events() {
@@ -359,10 +476,16 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
     ['usualGrowth', 'Zwykłe tempo %'], ['excessGrowth', 'Odchylenie pp'], ['smallExcess', 'Małe przyj. pp'], ['bigExcess', 'Duże zakupy pp'],
     ['eventName', 'Wydarzenie', 't'], ['boxOfficeReal', 'Box office mld USD2010'], ['boxOfficeGrowth', 'Box office zm. %'], ['topMovie', 'Top film', 't'], ['imputed', 'Uzupełnione', 't']];
 
+  // ---------- zakres tabeli ----------
+  let showAll = false;
+  const scope = document.getElementById('table-scope');
+  scope.addEventListener('click', e => { const b = e.target.closest('.chip');
+    if (b) { showAll = !!b.dataset.all; render(); } });
+
   function render() {
     [...filters.querySelectorAll('.chip')].forEach(b => b.setAttribute('aria-pressed', b.textContent === current));
     const rows = R.filter(r => r.country === current).sort((a, b) => a.year - b.year);
-    const bands = rows.filter(r => r.pandemic || r.slowdown).map(r => ({year: r.year, pandemic: !!r.pandemic}));
+    const bands = rows.filter(r => r.pandemic || r.slowdown || r.effect === 'WOJNA').map(r => ({year: r.year, pandemic: !!r.pandemic, war: r.effect === 'WOJNA'}));
     const v = f => rows.map(r => ({x: r.year, y: r[f]}));
     chart('ch-culture', {series: [{name: 'Kultura', color: 'var(--series-1)', values: v('cultureGrowth')},
                                   {name: 'Konsumpcja', color: 'var(--series-2)', values: v('consumptionPc')}], unit: ' %', bandsFrom: bands});
@@ -371,13 +494,18 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
     chart('ch-box', {series: [{name: 'Box office', color: 'var(--series-1)',
       values: rows.map(r => ({x: r.year, y: r.boxOfficeReal == null ? null : r.boxOfficeReal / 1e9, extra: r.topMovie ? 'Top: ' + r.topMovie : ''}))}], unit: ' mld $', digits: 2, bandsFrom: bands});
     categoryChart();
-    const calm = f => rows.map(r => ({x: r.year, y: r.pandemic || r.effect === 'WOJNA' ? null : r[f]}));
+    const calm = f => rows.map(r => ({x: r.year, y: r[f]}));
     chart('ch-signal', {series: [{name: 'Małe przyjemności', color: 'var(--series-1)', values: calm('smallExcess')},
                                  {name: 'Duże zakupy', color: 'var(--series-2)', values: calm('bigExcess')}], unit: ' pp', bandsFrom: bands});
-    document.getElementById('table-sub').textContent = `${current}: ${rows.length} wierszy. Pełne dane (wszystkie kraje) są w pliku CSV.`;
+    const tableRows = showAll ? R.slice().sort((a, b) => a.country.localeCompare(b.country) || a.year - b.year) : rows;
+    scope.querySelector('.chip').textContent = 'Tylko ' + current;
+    scope.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', !!b.dataset.all === showAll));
+    document.getElementById('table-sub').textContent = showAll
+      ? `Wszystkie kraje: ${tableRows.length} wierszy.`
+      : `${current}: ${tableRows.length} wierszy. Kraj zmienisz przyciskami „Kraj:” wyżej.`;
     document.getElementById('tbl').innerHTML =
       '<thead><tr>' + COLS.map(c => `<th class="${c[2] || ''}">${c[1]}</th>`).join('') + '</tr></thead><tbody>' +
-      rows.map(r => '<tr>' + COLS.map(([k, , cls]) => {
+      tableRows.map(r => '<tr>' + COLS.map(([k, , cls]) => {
         let x = r[k];
         if (k === 'effect') x = (EFFECT[x] ? (EFFECT[x].sym ? EFFECT[x].sym + ' ' : '') + EFFECT[x].label : x);
         else if (k === 'imputed') x = (x || []).join(', ');
