@@ -34,10 +34,6 @@ class DataCleanerTest {
         cleaner = new DataCleaner();
     }
 
-    // ================================================================
-    // Testy MacroIndicator
-    // ================================================================
-
     @Test
     @DisplayName("Powinien usunac duplikaty wskaznikow makro (ten sam year + countryCode)")
     void shouldRemoveMacroDuplicates() {
@@ -123,10 +119,6 @@ class DataCleanerTest {
         assertTrue(result.isEmpty(), "Wynik dla pustej listy powinien byc pusty");
     }
 
-    // ================================================================
-    // Testy MovieData
-    // ================================================================
-
     @Test
     @DisplayName("Powinien usunac filmy z zerowym przychodem")
     void shouldRemoveMoviesWithZeroRevenue() {
@@ -171,10 +163,6 @@ class DataCleanerTest {
 
         assertEquals(1, result.size(), "Film z pustym tytulm powinien zostac usuniety");
     }
-
-    // ================================================================
-    // Metody pomocnicze – factory
-    // ================================================================
 
     private MacroIndicator macro(int year, String country,
                                   Double infl, Double unemp, Double gdp) {

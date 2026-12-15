@@ -112,10 +112,6 @@ public class CsvExporter {
         log.info("[CSV] Plik CSV zapisany: {}", outputPath);
     }
 
-    // ----------------------------------------------------------------
-    // Metody pomocnicze – prywatne
-    // ----------------------------------------------------------------
-
     private void writeCsv(Path path, List<AgregatedRecord> records) throws IOException {
         Writer out = Files.newBufferedWriter(path, StandardCharsets.UTF_8);
         try (CSVWriter writer = new CSVWriter(

@@ -1,28 +1,18 @@
--- ============================================================
--- Schema Oracle SQL: ETL Pipeline "Efekt Szminki"
--- ============================================================
--- Uruchom jako uzytkownik z uprawnieniami CREATE TABLE:
---   sqlplus system/oracle@localhost:1521:XE @sql/schema.sql
--- ============================================================
 
--- Tabela docelowa: jeden rekord per rok per kraj
 CREATE TABLE EFEKT_SZMINKI_ANALIZA (
     ID                   NUMBER         GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     ROK                  NUMBER(4)      NOT NULL,
     KOD_KRAJU            VARCHAR2(5)    NOT NULL,
 
-    -- Wskazniki makroekonomiczne (zrodlo: World Bank API)
-    INFLACJA_PROC        NUMBER(10, 4),   -- CPI inflation (%)
-    BEZROBOCIE_PROC      NUMBER(10, 4),   -- Unemployment rate (% sily roboczej)
-    WZROST_PKB_PROC      NUMBER(10, 4),   -- Realny wzrost PKB (%)
+    INFLACJA_PROC        NUMBER(10, 4),
+    BEZROBOCIE_PROC      NUMBER(10, 4),
+    WZROST_PKB_PROC      NUMBER(10, 4),
 
-    -- Dane box-office (zrodlo: TMDB API)
-    BOX_OFFICE_USD       NUMBER(20, 2),   -- Suma przychodow top-N filmow (USD)
-    LICZBA_FILMOW        NUMBER(5),       -- Liczba filmow uwzglednionych
-    TOP_FILM             VARCHAR2(500),   -- Tytul filmu z najwyzszym revenue
-    TOP_FILM_PRZYCHOD_USD NUMBER(20, 2),  -- Przychod samego TOP_FILM (USD)
+    BOX_OFFICE_USD       NUMBER(20, 2),
+    LICZBA_FILMOW        NUMBER(5),
+    TOP_FILM             VARCHAR2(500),
+    TOP_FILM_PRZYCHOD_USD NUMBER(20, 2),
 
-    -- Analiza efektu szminki (opis kolumn: README)
     BEZROBOCIE_ZMIANA_PP       NUMBER(10, 4),
     PKB_OS_WZROST_PROC         NUMBER(10, 4),
     KONSUMPCJA_OS_WZROST_PROC  NUMBER(10, 4),
@@ -40,11 +30,9 @@ CREATE TABLE EFEKT_SZMINKI_ANALIZA (
     EFEKT_SZMINKI              VARCHAR2(20),
     POLA_UZUPELNIONE           VARCHAR2(100),
 
-    -- Wydarzenia (events.csv)
     RODZAJ_WYDARZENIA          VARCHAR2(30),
     WYDARZENIE                 VARCHAR2(300),
 
-    -- Porownanie ze zwyklym tempem i z innymi wydatkami
     OCENIANY_WZROST_PROC           NUMBER(14, 4),
     ZWYKLY_WZROST_PROC             NUMBER(14, 4),
     ODCHYLENIE_PP                  NUMBER(14, 4),
@@ -56,21 +44,16 @@ CREATE TABLE EFEKT_SZMINKI_ANALIZA (
     HIGIENA_KOSMETYKI_WZROST_PROC  NUMBER(14, 4),
     GASTRONOMIA_WZROST_PROC        NUMBER(14, 4),
 
-    -- Metadane ETL
-    DATA_ZALADOWANIA     DATE DEFAULT SYSDATE,  -- Timestamp pierwszego INSERT
-    DATA_AKTUALIZACJI    DATE,                  -- Timestamp ostatniego UPDATE
+    DATA_ZALADOWANIA     DATE DEFAULT SYSDATE,
+    DATA_AKTUALIZACJI    DATE,
 
-    -- Klucz unikalny: jeden rekord per rok per kraj
     CONSTRAINT uk_rok_kraj UNIQUE (ROK, KOD_KRAJU)
 );
 
--- Indeks na kolumnie ROK dla szybkiego przeszukiwania przedzialow czasowych
 CREATE INDEX idx_efekt_rok ON EFEKT_SZMINKI_ANALIZA(ROK);
 
--- Indeks na kodzie kraju
 CREATE INDEX idx_efekt_kraj ON EFEKT_SZMINKI_ANALIZA(KOD_KRAJU);
 
--- Komentarze do tabeli i kolumn (dokumentacja wewnatrz bazy)
 COMMENT ON TABLE EFEKT_SZMINKI_ANALIZA IS
     'Zintegrowane dane makroekonomiczne i box-office do badania efektu szminki (Lipstick Effect). ETL Pipeline Java.';
 
@@ -98,7 +81,6 @@ COMMENT ON COLUMN EFEKT_SZMINKI_ANALIZA.TOP_FILM IS
 COMMENT ON COLUMN EFEKT_SZMINKI_ANALIZA.TOP_FILM_PRZYCHOD_USD IS
     'Globalny przychod filmu TOP_FILM w USD (zrodlo: TMDB API)';
 
--- Weryfikacja struktury tabeli
 SELECT column_name, data_type, data_length, nullable
 FROM   user_tab_columns
 WHERE  table_name = 'EFEKT_SZMINKI_ANALIZA'

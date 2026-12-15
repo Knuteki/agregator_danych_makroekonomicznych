@@ -73,9 +73,6 @@ public class Main {
     private static int run(String[] args) {
         printBanner();
 
-        // ============================================================
-        // 1. Konfiguracja i argumenty CLI
-        // ============================================================
         Properties cfg     = loadConfig();
         CliArgs cli        = CliArgs.parse(args, Year.now().getValue(), DEFAULT_START_YEAR);
         int startYear      = cli.startYear();
@@ -102,9 +99,6 @@ public class Main {
         }
         log.info("Zakres danych: {} – {}, kraje: {}", startYear, endYear, countryCodes);
 
-        // ============================================================
-        // STAGE 1/3 – EXTRACT: pobieranie danych rownolegly
-        // ============================================================
         log.info("╔══════════════════════════════════════╗");
         log.info("║  STAGE 1/3 – EXTRACT                 ║");
         log.info("╚══════════════════════════════════════╝");
@@ -150,9 +144,6 @@ public class Main {
         log.info("[EXTRACT] Pobrano {} rekordow makro i {} filmow",
                 rawMacro.size(), rawMovies.size());
 
-        // ============================================================
-        // STAGE 2/3 – TRANSFORM: czyszczenie i scalanie
-        // ============================================================
         log.info("╔══════════════════════════════════════╗");
         log.info("║  STAGE 2/3 – TRANSFORM               ║");
         log.info("╚══════════════════════════════════════╝");
@@ -174,16 +165,12 @@ public class Main {
             return 1;
         }
 
-        // ============================================================
-        // STAGE 3/3 – LOAD: zapis do Oracle i CSV
-        // ============================================================
         log.info("╔══════════════════════════════════════╗");
         log.info("║  STAGE 3/3 – LOAD                    ║");
         log.info("╚══════════════════════════════════════╝");
 
         boolean failed = false;
 
-        // 3a. Zapis do Oracle
         if (!skipDb) {
             try {
                 OracleDatabaseLoader dbLoader =
@@ -198,7 +185,6 @@ public class Main {
             log.info("[LOAD] Pominieto Oracle (skip.database=true w config.properties)");
         }
 
-        // 3b. Eksport do pliku CSV
         try {
             CsvExporter csvExporter = new CsvExporter(csvPath, csvFormat, topNMovies);
             csvExporter.exportToCsv(merged);
@@ -208,7 +194,6 @@ public class Main {
             failed = true;
         }
 
-        // 3c. Dashboard HTML
         if (!dashPath.isEmpty()) {
             try {
                 new DashboardGenerator().generate(Path.of(dashPath), merged);
@@ -226,10 +211,6 @@ public class Main {
         printSummary(merged, csvPath);
         return 0;
     }
-
-    // ================================================================
-    // Metody pomocnicze – prywatne
-    // ================================================================
 
     private static String secret(Properties cfg, String env, String key, String fallback) {
         String value = System.getenv(env);

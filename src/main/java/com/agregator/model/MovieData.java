@@ -18,10 +18,6 @@ public class MovieData {
     private Double popularity;
     private String originalLanguage;
 
-    // ----------------------------------------------------------------
-    // Konstruktory
-    // ----------------------------------------------------------------
-
     public MovieData() {}
 
     public MovieData(Integer year, String title, BigDecimal revenueUSD,
@@ -33,10 +29,6 @@ public class MovieData {
         this.popularity = popularity;
         this.originalLanguage = originalLanguage;
     }
-
-    // ----------------------------------------------------------------
-    // Gettery i Settery
-    // ----------------------------------------------------------------
 
     public Integer getYear() { return year; }
     public void setYear(Integer year) { this.year = year; }
@@ -55,10 +47,6 @@ public class MovieData {
 
     public String getOriginalLanguage() { return originalLanguage; }
     public void setOriginalLanguage(String originalLanguage) { this.originalLanguage = originalLanguage; }
-
-    // ----------------------------------------------------------------
-    // equals / hashCode – klucz: tmdbId (unikalny identyfikator)
-    // ----------------------------------------------------------------
 
     @Override
     public boolean equals(Object o) {

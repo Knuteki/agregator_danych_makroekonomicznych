@@ -166,11 +166,9 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
     WOJNA: {label: 'Wojna w kraju', sym: 'W', fill: 'var(--text-secondary)', ink: 'var(--surface-1, #fff)', desc: 'rok wyłączony z oceny'},
     BRAK_DANYCH: {label: 'Brak danych', sym: '?', fill: 'transparent', ink: 'var(--text-secondary)', desc: 'brak danych do oceny'}
   };
-  // ---------- nagłówek ----------
   document.getElementById('subtitle').textContent =
     `Lata ${years[0]}–${years[years.length - 1]} · kraje: ${countries.join(', ')} · wygenerowano ${D.generatedAt.replace('T', ' ')}`;
 
-  // ---------- KPI ----------
   const cnt = e => R.filter(r => r.effect === e).length;
   const assessed = cnt('TAK') + cnt('CZESCIOWY') + cnt('NIE');
   const kpis = [
@@ -184,7 +182,6 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
   document.getElementById('kpis').innerHTML = kpis.map(([v, l, c]) =>
     `<div class="kpi"><div class="v">${v}</div><div class="l">${c ? `<span class="dot" style="background:${c}"></span>` : ''}${esc(l)}</div></div>`).join('');
 
-  // ---------- tooltip ----------
   function tip(container) {
     const t = document.createElement('div'); t.className = 'tip'; container.appendChild(t);
     return {
@@ -195,7 +192,6 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
     };
   }
 
-  // ---------- heatmapa ----------
   document.getElementById('heat-legend').innerHTML = Object.entries(EFFECT).map(([k, e]) =>
     `<span><i class="sq" style="background:${e.fill};${k === 'BRAK_DANYCH' ? 'border:1px dashed var(--axis)' : ''}"></i>${e.sym ? e.sym + ' ' : ''}${e.label}</span>`).join('');
   (function heat() {
@@ -234,7 +230,6 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
       el('text', {x: left + yi * (cell + gap) + cell / 2, y: H - 6, 'text-anchor': 'middle'}, svg).textContent = "'" + String(yr).slice(2); });
   })();
 
-  // ---------- uniwersalny wykres (linie lub słupki) ----------
   function chart(id, {series, type = 'line', unit = '', digits = 1, zero = true, bandsFrom}) {
     const box = document.getElementById(id); box.innerHTML = '';
     const pts = series.flatMap(s => s.values.filter(v => v.y != null));
@@ -276,7 +271,6 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
           el('circle', {cx: X(v.x), cy: Y(v.y), r: 3, fill: 'var(--surface-1)', stroke: s.color, 'stroke-width': 1.5}, svg));
       }
     });
-    // warstwa najechania
     const t = tip(box);
     const cross = el('line', {y1: m.t, y2: H - m.b, stroke: 'var(--axis)', 'stroke-width': 1, visibility: 'hidden'}, svg);
     const dots = series.map(s => el('circle', {r: 4.5, fill: s.color, stroke: 'var(--surface-1)', 'stroke-width': 2, visibility: 'hidden'}, svg));
@@ -301,13 +295,11 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
   function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw || 1))), f = raw / p;
     return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
 
-  // ---------- filtr kraju ----------
   const filters = document.getElementById('filters');
   let current = countries.includes('PL') ? 'PL' : countries[0];
   countries.forEach(c => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = c;
     b.addEventListener('click', () => { current = c; render(); }); filters.appendChild(b); });
 
-  // ---------- kategorie wydatków ----------
   const CATS = [
     ['culture', 'Kultura (w tym kino)', true], ['personalCare', 'Kosmetyki i higiena', true], ['restaurants', 'Gastronomia', true],
     ['cars', 'Samochody', false], ['holidays', 'Wycieczki zorganizowane', false]];
@@ -316,7 +308,6 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
     return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   const slowRows = R.filter(r => r.slowdown && !r.pandemic && r.effect !== 'WOJNA' && r.country !== 'WLD');
 
-  // ---------- ocena ogólna ----------
   (function overview() {
     const eu = R.filter(r => r.country !== 'WLD');
     const judged = r => ['TAK', 'CZESCIOWY', 'NIE'].includes(r.effect);
@@ -418,7 +409,6 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
       <h2 style="margin-top:16px">Na jakiej podstawie to obliczono</h2>${list(method)}`;
   })();
 
-  // ---------- wydarzenia ----------
   (function events() {
     const LABEL = {KRYZYS_FINANSOWY: 'Kryzys finansowy', KRYZYS_STREFY_EURO: 'Kryzys strefy euro',
       WSTRZAS_2001: 'Wstrząs 2001–2002', WOJNA_I_ENERGIA: 'Wojna w Ukrainie i energia'};
@@ -476,7 +466,6 @@ td:nth-child(-n+2), th:nth-child(-n+2), td.t, th.t { text-align: left; }
     ['usualGrowth', 'Zwykłe tempo %'], ['excessGrowth', 'Odchylenie pp'], ['smallExcess', 'Małe przyj. pp'], ['bigExcess', 'Duże zakupy pp'],
     ['eventName', 'Wydarzenie', 't'], ['boxOfficeReal', 'Box office mld USD2010'], ['boxOfficeGrowth', 'Box office zm. %'], ['topMovie', 'Top film', 't'], ['imputed', 'Uzupełnione', 't']];
 
-  // ---------- zakres tabeli ----------
   let showAll = false;
   const scope = document.getElementById('table-scope');
   scope.addEventListener('click', e => { const b = e.target.closest('.chip');

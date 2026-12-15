@@ -58,14 +58,12 @@ public class TmdbClient implements AutoCloseable {
     private CompletableFuture<List<MovieData>> fetchMoviesForYearAsync(int year) {
         int pages = (topN + PAGE_SIZE - 1) / PAGE_SIZE;
 
-        // 1. ID top N filmow z discover/movie (20 wynikow na strone)
         List<CompletableFuture<JsonNode>> pageFutures = IntStream.rangeClosed(1, pages)
                 .mapToObj(page -> http.getJson(String.format(
                         "%s/discover/movie?%s&sort_by=revenue.desc&primary_release_year=%d&page=%d",
                         baseUrl, apiKeyParam, year, page)))
                 .toList();
 
-        // 2. Szczegoly kazdego filmu z /movie/{id} (tylko tam jest pole 'revenue')
         return allOf(pageFutures)
                 .thenCompose(responses -> allOf(extractTopMovieIds(responses).stream()
                         .map(id -> fetchMovieDetailsAsync(id, year))
