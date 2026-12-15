@@ -1,290 +1,586 @@
-2026-11-16 21:29:50.925 [main] INFO  com.agregator.Main - ╔══════════════════════════════════════════╗
-2026-11-16 21:29:50.928 [main] INFO  com.agregator.Main - ║   ETL Pipeline – Efekt Szminki  v1.0    ║
-2026-11-16 21:29:50.928 [main] INFO  com.agregator.Main - ║   World Bank API + TMDB API => CSV/DB   ║
-2026-11-16 21:29:50.928 [main] INFO  com.agregator.Main - ╚══════════════════════════════════════════╝
-2026-11-16 21:29:50.929 [main] INFO  com.agregator.Main - Zakres danych: 2011 – 2025
-2026-11-16 21:29:50.935 [main] INFO  com.agregator.Main - Konfiguracja wczytana z config.properties
-2026-11-16 21:29:50.935 [main] INFO  com.agregator.Main - ╔══════════════════════════════════════╗
-2026-11-16 21:29:50.936 [main] INFO  com.agregator.Main - ║  STAGE 1/3 – EXTRACT                 ║
-2026-11-16 21:29:50.936 [main] INFO  com.agregator.Main - ╚══════════════════════════════════════╝
-2026-11-16 21:29:51.329 [main] INFO  c.agregator.extract.WorldBankClient - [WorldBank] Start pobierania dla kraju=PL, mrv=16
-2026-11-16 21:29:51.332 [main] DEBUG c.agregator.extract.WorldBankClient - [WorldBank] GET wskaznik=FP.CPI.TOTL.ZG url=https://api.worldbank.org/v2/country/PL/indicator/FP.CPI.TOTL.ZG?format=json&mrv=16
-2026-11-16 21:29:51.344 [main] DEBUG c.agregator.extract.WorldBankClient - [WorldBank] GET wskaznik=SL.UEM.TOTL.ZS url=https://api.worldbank.org/v2/country/PL/indicator/SL.UEM.TOTL.ZS?format=json&mrv=16
-2026-11-16 21:29:51.345 [main] DEBUG c.agregator.extract.WorldBankClient - [WorldBank] GET wskaznik=NY.GDP.MKTP.KD.ZG url=https://api.worldbank.org/v2/country/PL/indicator/NY.GDP.MKTP.KD.ZG?format=json&mrv=16
-2026-11-16 21:29:51.346 [main] INFO  com.agregator.extract.TmdbClient - [TMDB] Start pobierania filmow dla 15 lat, top 10 per rok
-2026-11-16 21:29:51.347 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2011
-2026-11-16 21:29:51.348 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2012
-2026-11-16 21:29:51.348 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2013
-2026-11-16 21:29:51.350 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2014
-2026-11-16 21:29:51.350 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2015
-2026-11-16 21:29:51.351 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2016
-2026-11-16 21:29:51.351 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2017
-2026-11-16 21:29:51.352 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2018
-2026-11-16 21:29:51.352 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2019
-2026-11-16 21:29:51.353 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2020
-2026-11-16 21:29:51.353 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2021
-2026-11-16 21:29:51.354 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2022
-2026-11-16 21:29:51.354 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2023
-2026-11-16 21:29:51.355 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2024
-2026-11-16 21:29:51.356 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2025
-2026-11-16 21:29:51.920 [ForkJoinPool.commonPool-worker-1] ERROR com.agregator.extract.TmdbClient - [TMDB] HTTP 401 – nieprawidlowy klucz API! Sprawdz config.properties.
-2026-11-16 21:29:51.920 [ForkJoinPool.commonPool-worker-3] ERROR com.agregator.extract.TmdbClient - [TMDB] HTTP 401 – nieprawidlowy klucz API! Sprawdz config.properties.
-2026-11-16 21:29:51.920 [ForkJoinPool.commonPool-worker-2] ERROR com.agregator.extract.TmdbClient - [TMDB] HTTP 401 – nieprawidlowy klucz API! Sprawdz config.properties.
-2026-11-16 21:29:51.920 [ForkJoinPool.commonPool-worker-3] ERROR com.agregator.extract.TmdbClient - [TMDB] HTTP 401 – nieprawidlowy klucz API! Sprawdz config.properties.
-2026-11-16 21:29:51.920 [ForkJoinPool.commonPool-worker-2] ERROR com.agregator.extract.TmdbClient - [TMDB] HTTP 401 – nieprawidlowy klucz API! Sprawdz config.properties.
-2026-11-16 21:29:51.920 [ForkJoinPool.commonPool-worker-1] ERROR com.agregator.extract.TmdbClient - [TMDB] HTTP 401 – nieprawidlowy klucz API! Sprawdz config.properties.
-2026-11-16 21:29:51.921 [ForkJoinPool.commonPool-worker-3] ERROR com.agregator.extract.TmdbClient - [TMDB] HTTP 401 – nieprawidlowy klucz API! Sprawdz config.properties.
-2026-11-16 21:29:51.921 [ForkJoinPool.commonPool-worker-1] ERROR com.agregator.extract.TmdbClient - [TMDB] HTTP 401 – nieprawidlowy klucz API! Sprawdz config.properties.
-2026-11-16 21:29:51.921 [ForkJoinPool.commonPool-worker-2] ERROR com.agregator.extract.TmdbClient - [TMDB] HTTP 401 – nieprawidlowy klucz API! Sprawdz config.properties.
-2026-11-16 21:29:51.921 [ForkJoinPool.commonPool-worker-3] ERROR com.agregator.extract.TmdbClient - [TMDB] HTTP 401 – nieprawidlowy klucz API! Sprawdz config.properties.
-2026-11-16 21:29:51.920 [ForkJoinPool.commonPool-worker-5] ERROR com.agregator.extract.TmdbClient - [TMDB] HTTP 401 – nieprawidlowy klucz API! Sprawdz config.properties.
-2026-11-16 21:29:51.921 [ForkJoinPool.commonPool-worker-2] ERROR com.agregator.extract.TmdbClient - [TMDB] HTTP 401 – nieprawidlowy klucz API! Sprawdz config.properties.
-2026-11-16 21:29:51.921 [ForkJoinPool.commonPool-worker-1] ERROR com.agregator.extract.TmdbClient - [TMDB] HTTP 401 – nieprawidlowy klucz API! Sprawdz config.properties.
-2026-11-16 21:29:51.921 [ForkJoinPool.commonPool-worker-4] ERROR com.agregator.extract.TmdbClient - [TMDB] HTTP 401 – nieprawidlowy klucz API! Sprawdz config.properties.
-2026-11-16 21:29:51.944 [ForkJoinPool.commonPool-worker-10] ERROR com.agregator.extract.TmdbClient - [TMDB] HTTP 401 – nieprawidlowy klucz API! Sprawdz config.properties.
-2026-11-16 21:29:51.944 [ForkJoinPool.commonPool-worker-10] INFO  com.agregator.extract.TmdbClient - [TMDB] Pobrano lacznie 0 filmow ze wszystkich lat
-2026-11-16 21:30:06.349 [ForkJoinPool.commonPool-worker-10] ERROR c.agregator.extract.WorldBankClient - [WorldBank] Blad sieci dla FP.CPI.TOTL.ZG: java.net.http.HttpTimeoutException: request timed out
-2026-11-16 21:30:06.350 [ForkJoinPool.commonPool-worker-10] ERROR c.agregator.extract.WorldBankClient - [WorldBank] Blad sieci dla SL.UEM.TOTL.ZS: java.net.http.HttpTimeoutException: request timed out
-2026-11-16 21:30:06.350 [ForkJoinPool.commonPool-worker-10] ERROR c.agregator.extract.WorldBankClient - [WorldBank] Blad sieci dla NY.GDP.MKTP.KD.ZG: java.net.http.HttpTimeoutException: request timed out
-2026-11-16 21:30:06.351 [ForkJoinPool.commonPool-worker-10] INFO  c.agregator.extract.WorldBankClient - [WorldBank] Sparsowano 0 rekordow makro dla kraju=PL
-2026-11-16 21:30:06.352 [main] INFO  com.agregator.Main - [EXTRACT] Pobrano 0 rekordow makro i 0 filmow
-2026-11-16 21:30:06.352 [main] INFO  com.agregator.Main - ╔══════════════════════════════════════╗
-2026-11-16 21:30:06.352 [main] INFO  com.agregator.Main - ║  STAGE 2/3 – TRANSFORM               ║
-2026-11-16 21:30:06.352 [main] INFO  com.agregator.Main - ╚══════════════════════════════════════╝
-2026-11-16 21:30:06.353 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 0 rekordow makro...
-2026-11-16 21:30:06.354 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu makro: 0 rekordow
-2026-11-16 21:30:06.355 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 0 rekordow filmowych...
-2026-11-16 21:30:06.355 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu filmow: 0 rekordow
-2026-11-16 21:30:06.356 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie 0 rekordow makro z 0 filmami...
-2026-11-16 21:30:06.358 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie zakonczone: 0 rekordow AgregatedRecord
-2026-11-16 21:30:06.359 [main] INFO  com.agregator.Main - [TRANSFORM] Scalono 0 rekordow AgregatedRecord
-2026-11-16 21:30:06.359 [main] WARN  com.agregator.Main - Brak danych do zapisu. Sprawdz klucz API TMDB w config.properties.
-2026-11-16 21:30:06.359 [main] WARN  com.agregator.Main - Jesli klucz jest wpisany poprawnie, sprobuj --start-year 2010 --end-year 2020
-2026-11-16 21:36:20.274 [main] INFO  com.agregator.Main - ╔══════════════════════════════════════════╗
-2026-11-16 21:36:20.276 [main] INFO  com.agregator.Main - ║   ETL Pipeline – Efekt Szminki  v1.0    ║
-2026-11-16 21:36:20.276 [main] INFO  com.agregator.Main - ║   World Bank API + TMDB API => CSV/DB   ║
-2026-11-16 21:36:20.276 [main] INFO  com.agregator.Main - ╚══════════════════════════════════════════╝
-2026-11-16 21:36:20.277 [main] INFO  com.agregator.Main - Zakres danych: 2011 – 2025
-2026-11-16 21:36:20.279 [main] INFO  com.agregator.Main - Konfiguracja wczytana z config.properties
-2026-11-16 21:36:20.279 [main] INFO  com.agregator.Main - ╔══════════════════════════════════════╗
-2026-11-16 21:36:20.279 [main] INFO  com.agregator.Main - ║  STAGE 1/3 – EXTRACT                 ║
-2026-11-16 21:36:20.279 [main] INFO  com.agregator.Main - ╚══════════════════════════════════════╝
-2026-11-16 21:36:20.557 [main] INFO  c.agregator.extract.WorldBankClient - [WorldBank] Start pobierania dla kraju=PL, mrv=16
-2026-11-16 21:36:20.559 [main] DEBUG c.agregator.extract.WorldBankClient - [WorldBank] GET wskaznik=FP.CPI.TOTL.ZG url=https://api.worldbank.org/v2/country/PL/indicator/FP.CPI.TOTL.ZG?format=json&mrv=16
-2026-11-16 21:36:20.569 [main] DEBUG c.agregator.extract.WorldBankClient - [WorldBank] GET wskaznik=SL.UEM.TOTL.ZS url=https://api.worldbank.org/v2/country/PL/indicator/SL.UEM.TOTL.ZS?format=json&mrv=16
-2026-11-16 21:36:20.569 [main] DEBUG c.agregator.extract.WorldBankClient - [WorldBank] GET wskaznik=NY.GDP.MKTP.KD.ZG url=https://api.worldbank.org/v2/country/PL/indicator/NY.GDP.MKTP.KD.ZG?format=json&mrv=16
-2026-11-16 21:36:20.570 [main] INFO  com.agregator.extract.TmdbClient - [TMDB] Start pobierania filmow dla 15 lat, top 10 per rok
-2026-11-16 21:36:20.571 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2011
-2026-11-16 21:36:20.572 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2012
-2026-11-16 21:36:20.572 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2013
-2026-11-16 21:36:20.573 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2014
-2026-11-16 21:36:20.573 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2015
-2026-11-16 21:36:20.574 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2016
-2026-11-16 21:36:20.575 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2017
-2026-11-16 21:36:20.575 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2018
-2026-11-16 21:36:20.576 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2019
-2026-11-16 21:36:20.576 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2020
-2026-11-16 21:36:20.576 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2021
-2026-11-16 21:36:20.577 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2022
-2026-11-16 21:36:20.577 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2023
-2026-11-16 21:36:20.578 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2024
-2026-11-16 21:36:20.579 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2025
-2026-11-16 21:36:21.032 [ForkJoinPool.commonPool-worker-1] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2025: sparsowano 0 filmow
-2026-11-16 21:36:21.033 [ForkJoinPool.commonPool-worker-2] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2016: sparsowano 0 filmow
-2026-11-16 21:36:21.035 [ForkJoinPool.commonPool-worker-1] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2017: sparsowano 0 filmow
-2026-11-16 21:36:21.036 [ForkJoinPool.commonPool-worker-2] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2012: sparsowano 0 filmow
-2026-11-16 21:36:21.036 [ForkJoinPool.commonPool-worker-4] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2019: sparsowano 0 filmow
-2026-11-16 21:36:21.037 [ForkJoinPool.commonPool-worker-3] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2018: sparsowano 0 filmow
-2026-11-16 21:36:21.037 [ForkJoinPool.commonPool-worker-5] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2023: sparsowano 0 filmow
-2026-11-16 21:36:21.037 [ForkJoinPool.commonPool-worker-1] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2022: sparsowano 0 filmow
-2026-11-16 21:36:21.039 [ForkJoinPool.commonPool-worker-3] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2024: sparsowano 0 filmow
-2026-11-16 21:36:21.040 [ForkJoinPool.commonPool-worker-1] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2015: sparsowano 0 filmow
-2026-11-16 21:36:21.058 [ForkJoinPool.commonPool-worker-1] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2011: sparsowano 0 filmow
-2026-11-16 21:36:21.062 [ForkJoinPool.commonPool-worker-1] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2014: sparsowano 0 filmow
-2026-11-16 21:36:21.070 [ForkJoinPool.commonPool-worker-1] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2020: sparsowano 0 filmow
-2026-11-16 21:36:21.089 [ForkJoinPool.commonPool-worker-1] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2021: sparsowano 0 filmow
-2026-11-16 21:36:21.133 [ForkJoinPool.commonPool-worker-1] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2013: sparsowano 0 filmow
-2026-11-16 21:36:21.134 [ForkJoinPool.commonPool-worker-1] INFO  com.agregator.extract.TmdbClient - [TMDB] Pobrano lacznie 0 filmow ze wszystkich lat
-2026-11-16 21:36:35.572 [ForkJoinPool.commonPool-worker-1] ERROR c.agregator.extract.WorldBankClient - [WorldBank] Blad sieci dla NY.GDP.MKTP.KD.ZG: java.net.http.HttpTimeoutException: request timed out
-2026-11-16 21:36:35.574 [ForkJoinPool.commonPool-worker-1] INFO  c.agregator.extract.WorldBankClient - [WorldBank] Sparsowano 16 rekordow makro dla kraju=PL
-2026-11-16 21:36:35.575 [main] INFO  com.agregator.Main - [EXTRACT] Pobrano 16 rekordow makro i 0 filmow
-2026-11-16 21:36:35.575 [main] INFO  com.agregator.Main - ╔══════════════════════════════════════╗
-2026-11-16 21:36:35.575 [main] INFO  com.agregator.Main - ║  STAGE 2/3 – TRANSFORM               ║
-2026-11-16 21:36:35.575 [main] INFO  com.agregator.Main - ╚══════════════════════════════════════╝
-2026-11-16 21:36:35.576 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 16 rekordow makro...
-2026-11-16 21:36:35.578 [main] DEBUG com.agregator.transform.DataCleaner - [Cleaner] Imputacja PKB rok=2025 -> 0
-2026-11-16 21:36:35.578 [main] DEBUG com.agregator.transform.DataCleaner - [Cleaner] Imputacja PKB rok=2024 -> 0
-2026-11-16 21:36:35.579 [main] DEBUG com.agregator.transform.DataCleaner - [Cleaner] Imputacja PKB rok=2023 -> 0
-2026-11-16 21:36:35.579 [main] DEBUG com.agregator.transform.DataCleaner - [Cleaner] Imputacja PKB rok=2022 -> 0
-2026-11-16 21:36:35.579 [main] DEBUG com.agregator.transform.DataCleaner - [Cleaner] Imputacja PKB rok=2021 -> 0
-2026-11-16 21:36:35.579 [main] DEBUG com.agregator.transform.DataCleaner - [Cleaner] Imputacja PKB rok=2020 -> 0
-2026-11-16 21:36:35.579 [main] DEBUG com.agregator.transform.DataCleaner - [Cleaner] Imputacja PKB rok=2019 -> 0
-2026-11-16 21:36:35.579 [main] DEBUG com.agregator.transform.DataCleaner - [Cleaner] Imputacja PKB rok=2018 -> 0
-2026-11-16 21:36:35.579 [main] DEBUG com.agregator.transform.DataCleaner - [Cleaner] Imputacja PKB rok=2017 -> 0
-2026-11-16 21:36:35.579 [main] DEBUG com.agregator.transform.DataCleaner - [Cleaner] Imputacja PKB rok=2016 -> 0
-2026-11-16 21:36:35.579 [main] DEBUG com.agregator.transform.DataCleaner - [Cleaner] Imputacja PKB rok=2015 -> 0
-2026-11-16 21:36:35.579 [main] DEBUG com.agregator.transform.DataCleaner - [Cleaner] Imputacja PKB rok=2014 -> 0
-2026-11-16 21:36:35.579 [main] DEBUG com.agregator.transform.DataCleaner - [Cleaner] Imputacja PKB rok=2013 -> 0
-2026-11-16 21:36:35.579 [main] DEBUG com.agregator.transform.DataCleaner - [Cleaner] Imputacja PKB rok=2012 -> 0
-2026-11-16 21:36:35.579 [main] DEBUG com.agregator.transform.DataCleaner - [Cleaner] Imputacja PKB rok=2011 -> 0
-2026-11-16 21:36:35.579 [main] DEBUG com.agregator.transform.DataCleaner - [Cleaner] Imputacja PKB rok=2010 -> 0
-2026-11-16 21:36:35.579 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu makro: 16 rekordow
-2026-11-16 21:36:35.579 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 0 rekordow filmowych...
-2026-11-16 21:36:35.580 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu filmow: 0 rekordow
-2026-11-16 21:36:35.581 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie 15 rekordow makro z 0 filmami...
-2026-11-16 21:36:35.583 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2025
-2026-11-16 21:36:35.583 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2024
-2026-11-16 21:36:35.583 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2023
-2026-11-16 21:36:35.583 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2022
-2026-11-16 21:36:35.583 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2021
-2026-11-16 21:36:35.583 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2020
-2026-11-16 21:36:35.583 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2019
-2026-11-16 21:36:35.583 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2018
-2026-11-16 21:36:35.583 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2017
-2026-11-16 21:36:35.583 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2016
-2026-11-16 21:36:35.584 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2015
-2026-11-16 21:36:35.584 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2014
-2026-11-16 21:36:35.584 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2013
-2026-11-16 21:36:35.584 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2012
-2026-11-16 21:36:35.584 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2011
-2026-11-16 21:36:35.585 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie zakonczone: 15 rekordow AgregatedRecord
-2026-11-16 21:36:35.585 [main] INFO  com.agregator.Main - [TRANSFORM] Scalono 15 rekordow AgregatedRecord
-2026-11-16 21:36:35.585 [main] INFO  com.agregator.Main - ╔══════════════════════════════════════╗
-2026-11-16 21:36:35.585 [main] INFO  com.agregator.Main - ║  STAGE 3/3 – LOAD                    ║
-2026-11-16 21:36:35.585 [main] INFO  com.agregator.Main - ╚══════════════════════════════════════╝
-2026-11-16 21:36:35.585 [main] INFO  com.agregator.Main - [LOAD] Pominieto Oracle (skip.database=true w config.properties)
-2026-11-16 21:36:35.586 [main] INFO  com.agregator.load.CsvExporter - [CSV] Eksport 15 rekordow do pliku: efekt_szminki_output.csv
-2026-11-16 21:36:35.590 [main] INFO  com.agregator.load.CsvExporter - [CSV] Plik CSV zapisany: efekt_szminki_output.csv
-2026-11-16 21:36:35.590 [main] INFO  com.agregator.Main - [LOAD] Plik CSV wygenerowany: efekt_szminki_output.csv
-2026-11-16 21:36:35.590 [main] INFO  com.agregator.Main - ╔══════════════════════════════════════════╗
-2026-11-16 21:36:35.590 [main] INFO  com.agregator.Main - ║   Pipeline zakonczony pomyslnie!         ║
-2026-11-16 21:36:35.590 [main] INFO  com.agregator.Main - ║   Rekordy: {:>5}  |  Plik: 15
-2026-11-16 21:36:35.590 [main] INFO  com.agregator.Main - ╚══════════════════════════════════════════╝
-2026-11-16 21:36:35.590 [main] INFO  com.agregator.Main - Podglad pierwszych 3 rekordow:
-2026-11-16 21:36:35.591 [main] INFO  com.agregator.Main -   AgregatedRecord{year=2011, countryCode='PL', inflationRate=4.23940149625932, unemploymentRate=9.576, gdpGrowthRate=0, totalBoxOffice=0USD, moviesCount=0, topMovie='N/A'}
-2026-11-16 21:36:35.599 [main] INFO  com.agregator.Main -   AgregatedRecord{year=2012, countryCode='PL', inflationRate=3.56037151702792, unemploymentRate=10.031, gdpGrowthRate=0, totalBoxOffice=0USD, moviesCount=0, topMovie='N/A'}
-2026-11-16 21:36:35.599 [main] INFO  com.agregator.Main -   AgregatedRecord{year=2013, countryCode='PL', inflationRate=0.991982606332335, unemploymentRate=10.293, gdpGrowthRate=0, totalBoxOffice=0USD, moviesCount=0, topMovie='N/A'}
-2026-11-16 21:41:50.292 [main] INFO  com.agregator.Main - ╔══════════════════════════════════════════╗
-2026-11-16 21:41:50.294 [main] INFO  com.agregator.Main - ║   ETL Pipeline – Efekt Szminki  v1.0    ║
-2026-11-16 21:41:50.295 [main] INFO  com.agregator.Main - ║   World Bank API + TMDB API => CSV/DB   ║
-2026-11-16 21:41:50.295 [main] INFO  com.agregator.Main - ╚══════════════════════════════════════════╝
-2026-11-16 21:41:50.295 [main] INFO  com.agregator.Main - Zakres danych: 2011 – 2025
-2026-11-16 21:41:50.297 [main] INFO  com.agregator.Main - Konfiguracja wczytana z config.properties
-2026-11-16 21:41:50.297 [main] INFO  com.agregator.Main - ╔══════════════════════════════════════╗
-2026-11-16 21:41:50.297 [main] INFO  com.agregator.Main - ║  STAGE 1/3 – EXTRACT                 ║
-2026-11-16 21:41:50.297 [main] INFO  com.agregator.Main - ╚══════════════════════════════════════╝
-2026-11-16 21:41:50.580 [main] INFO  c.agregator.extract.WorldBankClient - [WorldBank] Start pobierania dla kraju=PL, mrv=16
-2026-11-16 21:41:50.582 [main] DEBUG c.agregator.extract.WorldBankClient - [WorldBank] GET wskaznik=FP.CPI.TOTL.ZG url=https://api.worldbank.org/v2/country/PL/indicator/FP.CPI.TOTL.ZG?format=json&mrv=16
-2026-11-16 21:41:50.590 [main] DEBUG c.agregator.extract.WorldBankClient - [WorldBank] GET wskaznik=SL.UEM.TOTL.ZS url=https://api.worldbank.org/v2/country/PL/indicator/SL.UEM.TOTL.ZS?format=json&mrv=16
-2026-11-16 21:41:50.592 [main] DEBUG c.agregator.extract.WorldBankClient - [WorldBank] GET wskaznik=NY.GDP.MKTP.KD.ZG url=https://api.worldbank.org/v2/country/PL/indicator/NY.GDP.MKTP.KD.ZG?format=json&mrv=16
-2026-11-16 21:41:50.593 [main] INFO  com.agregator.extract.TmdbClient - [TMDB] Start pobierania filmow dla 15 lat, top 10 per rok
-2026-11-16 21:41:50.594 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2011
-2026-11-16 21:41:50.595 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2012
-2026-11-16 21:41:50.595 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2013
-2026-11-16 21:41:50.596 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2014
-2026-11-16 21:41:50.597 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2015
-2026-11-16 21:41:50.597 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2016
-2026-11-16 21:41:50.598 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2017
-2026-11-16 21:41:50.599 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2018
-2026-11-16 21:41:50.599 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2019
-2026-11-16 21:41:50.600 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2020
-2026-11-16 21:41:50.600 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2021
-2026-11-16 21:41:50.600 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2022
-2026-11-16 21:41:50.601 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2023
-2026-11-16 21:41:50.602 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2024
-2026-11-16 21:41:50.602 [main] DEBUG com.agregator.extract.TmdbClient - [TMDB] GET discover/movie rok=2025
-2026-11-16 21:41:51.027 [ForkJoinPool.commonPool-worker-3] INFO  c.agregator.extract.WorldBankClient - [WorldBank] Sparsowano 16 rekordow makro dla kraju=PL
-2026-11-16 21:41:51.043 [ForkJoinPool.commonPool-worker-9] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=206647: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.043 [ForkJoinPool.commonPool-worker-6] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=383498: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.043 [ForkJoinPool.commonPool-worker-11] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=1198553: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.043 [ForkJoinPool.commonPool-worker-9] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=131634: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.043 [ForkJoinPool.commonPool-worker-10] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=211672: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.043 [ForkJoinPool.commonPool-worker-6] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=51497: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.043 [ForkJoinPool.commonPool-worker-5] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=56292: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.043 [ForkJoinPool.commonPool-worker-1] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=715904: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.043 [ForkJoinPool.commonPool-worker-3] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=559974: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.043 [ForkJoinPool.commonPool-worker-5] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=177677: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.043 [ForkJoinPool.commonPool-worker-5] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=635389: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.043 [ForkJoinPool.commonPool-worker-3] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=150540: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.061 [ForkJoinPool.commonPool-worker-5] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=24428: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.061 [ForkJoinPool.commonPool-worker-5] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=37724: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.061 [ForkJoinPool.commonPool-worker-5] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=49026: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.062 [ForkJoinPool.commonPool-worker-5] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=49051: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.062 [ForkJoinPool.commonPool-worker-8] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=57800: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.062 [ForkJoinPool.commonPool-worker-8] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=50620: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.062 [ForkJoinPool.commonPool-worker-5] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=1930: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.063 [ForkJoinPool.commonPool-worker-5] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=80321: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.063 [ForkJoinPool.commonPool-worker-8] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=70160: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.063 [ForkJoinPool.commonPool-worker-8] ERROR com.agregator.extract.TmdbClient - [TMDB] Blad pobierania szczegolow filmu id=41154: java.io.IOException: too many concurrent streams
-2026-11-16 21:41:51.064 [ForkJoinPool.commonPool-worker-8] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2012: sparsowano 0 filmow
-2026-11-16 21:41:51.195 [ForkJoinPool.commonPool-worker-8] WARN  com.agregator.extract.TmdbClient - [TMDB] HTTP 429 dla szczegolow filmu id=50619
-2026-11-16 21:41:51.196 [ForkJoinPool.commonPool-worker-8] WARN  com.agregator.extract.TmdbClient - [TMDB] HTTP 429 dla szczegolow filmu id=321612
-2026-11-16 21:41:51.197 [ForkJoinPool.commonPool-worker-8] WARN  com.agregator.extract.TmdbClient - [TMDB] HTTP 429 dla szczegolow filmu id=102382
-2026-11-16 21:41:51.201 [ForkJoinPool.commonPool-worker-8] WARN  com.agregator.extract.TmdbClient - [TMDB] HTTP 429 dla szczegolow filmu id=119450
-2026-11-16 21:41:51.202 [ForkJoinPool.commonPool-worker-8] WARN  com.agregator.extract.TmdbClient - [TMDB] HTTP 429 dla szczegolow filmu id=100402
-2026-11-16 21:41:51.203 [ForkJoinPool.commonPool-worker-8] WARN  com.agregator.extract.TmdbClient - [TMDB] HTTP 429 dla szczegolow filmu id=842675
-2026-11-16 21:41:51.203 [ForkJoinPool.commonPool-worker-8] WARN  com.agregator.extract.TmdbClient - [TMDB] HTTP 429 dla szczegolow filmu id=911430
-2026-11-16 21:41:51.205 [ForkJoinPool.commonPool-worker-8] WARN  com.agregator.extract.TmdbClient - [TMDB] HTTP 429 dla szczegolow filmu id=420818
-2026-11-16 21:41:51.210 [ForkJoinPool.commonPool-worker-8] WARN  com.agregator.extract.TmdbClient - [TMDB] HTTP 429 dla szczegolow filmu id=508935
-2026-11-16 21:41:51.210 [ForkJoinPool.commonPool-worker-8] WARN  com.agregator.extract.TmdbClient - [TMDB] HTTP 429 dla szczegolow filmu id=299537
-2026-11-16 21:41:51.211 [ForkJoinPool.commonPool-worker-8] WARN  com.agregator.extract.TmdbClient - [TMDB] HTTP 429 dla szczegolow filmu id=324852
-2026-11-16 21:41:51.212 [ForkJoinPool.commonPool-worker-8] WARN  com.agregator.extract.TmdbClient - [TMDB] HTTP 429 dla szczegolow filmu id=939243
-2026-11-16 21:41:51.218 [ForkJoinPool.commonPool-worker-8] WARN  com.agregator.extract.TmdbClient - [TMDB] HTTP 429 dla szczegolow filmu id=269149
-2026-11-16 21:41:51.241 [ForkJoinPool.commonPool-worker-8] WARN  com.agregator.extract.TmdbClient - [TMDB] HTTP 429 dla szczegolow filmu id=102651
-2026-11-16 21:41:51.245 [ForkJoinPool.commonPool-worker-8] WARN  com.agregator.extract.TmdbClient - [TMDB] HTTP 429 dla szczegolow filmu id=616037
-2026-11-16 21:41:53.341 [ForkJoinPool.commonPool-worker-8] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2014: sparsowano 6 filmow
-2026-11-16 21:41:53.437 [ForkJoinPool.commonPool-worker-8] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2020: sparsowano 5 filmow
-2026-11-16 21:41:53.437 [ForkJoinPool.commonPool-worker-5] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2022: sparsowano 9 filmow
-2026-11-16 21:41:53.442 [ForkJoinPool.commonPool-worker-5] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2025: sparsowano 9 filmow
-2026-11-16 21:41:53.444 [ForkJoinPool.commonPool-worker-5] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2023: sparsowano 9 filmow
-2026-11-16 21:41:53.446 [ForkJoinPool.commonPool-worker-5] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2013: sparsowano 10 filmow
-2026-11-16 21:41:53.447 [ForkJoinPool.commonPool-worker-5] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2016: sparsowano 9 filmow
-2026-11-16 21:41:53.454 [ForkJoinPool.commonPool-worker-5] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2019: sparsowano 8 filmow
-2026-11-16 21:41:53.462 [ForkJoinPool.commonPool-worker-5] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2024: sparsowano 9 filmow
-2026-11-16 21:41:53.463 [ForkJoinPool.commonPool-worker-5] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2017: sparsowano 8 filmow
-2026-11-16 21:41:53.468 [ForkJoinPool.commonPool-worker-5] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2021: sparsowano 10 filmow
-2026-11-16 21:41:53.477 [ForkJoinPool.commonPool-worker-5] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2011: sparsowano 7 filmow
-2026-11-16 21:41:53.503 [ForkJoinPool.commonPool-worker-5] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2015: sparsowano 5 filmow
-2026-11-16 21:41:53.506 [ForkJoinPool.commonPool-worker-5] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2018: sparsowano 9 filmow
-2026-11-16 21:41:53.507 [ForkJoinPool.commonPool-worker-5] INFO  com.agregator.extract.TmdbClient - [TMDB] Pobrano lacznie 113 filmow ze wszystkich lat
-2026-11-16 21:41:53.507 [main] INFO  com.agregator.Main - [EXTRACT] Pobrano 16 rekordow makro i 113 filmow
-2026-11-16 21:41:53.507 [main] INFO  com.agregator.Main - ╔══════════════════════════════════════╗
-2026-11-16 21:41:53.507 [main] INFO  com.agregator.Main - ║  STAGE 2/3 – TRANSFORM               ║
-2026-11-16 21:41:53.507 [main] INFO  com.agregator.Main - ╚══════════════════════════════════════╝
-2026-11-16 21:41:53.508 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 16 rekordow makro...
-2026-11-16 21:41:53.510 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu makro: 16 rekordow
-2026-11-16 21:41:53.510 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 113 rekordow filmowych...
-2026-11-16 21:41:53.510 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu filmow: 113 rekordow
-2026-11-16 21:41:53.511 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie 15 rekordow makro z 113 filmami...
-2026-11-16 21:41:53.514 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2025: 9 filmow | revenue=10541384731.00 USD | top='Ne Zha 2'
-2026-11-16 21:41:53.514 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2024: 9 filmow | revenue=8389431597.00 USD | top='Inside Out 2'
-2026-11-16 21:41:53.514 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2023: 9 filmow | revenue=7880360231.00 USD | top='Barbie'
-2026-11-16 21:41:53.514 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2022: 9 filmow | revenue=9465982305.00 USD | top='Avatar: The Way of Water'
-2026-11-16 21:41:53.515 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2021: 10 filmow | revenue=7652548242.00 USD | top='Spider-Man: No Way Home'
-2026-11-16 21:41:53.515 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2020: 5 filmow | revenue=1886477846.00 USD | top='Demon Slayer -Kimetsu no Yaiba- The Movie: Mugen Train'
-2026-11-16 21:41:53.515 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2019: 8 filmow | revenue=10611998680.00 USD | top='Avengers: Endgame'
-2026-11-16 21:41:53.515 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2018: 9 filmow | revenue=10354034265.00 USD | top='Avengers: Infinity War'
-2026-11-16 21:41:53.515 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2017: 8 filmow | revenue=7860078986.00 USD | top='Star Wars: The Last Jedi'
-2026-11-16 21:41:53.515 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2016: 9 filmow | revenue=8298121751.00 USD | top='Captain America: Civil War'
-2026-11-16 21:41:53.515 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2015: 5 filmow | revenue=7291623679.00 USD | top='Star Wars: The Force Awakens'
-2026-11-16 21:41:53.515 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2014: 6 filmow | revenue=5084067218.00 USD | top='Transformers: Age of Extinction'
-2026-11-16 21:41:53.515 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2013: 10 filmow | revenue=8852254793.00 USD | top='Frozen'
-2026-11-16 21:41:53.515 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2012
-2026-11-16 21:41:53.515 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2011: 7 filmow | revenue=5888084869.00 USD | top='Harry Potter and the Deathly Hallows: Part 2'
-2026-11-16 21:41:53.515 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie zakonczone: 15 rekordow AgregatedRecord
-2026-11-16 21:41:53.515 [main] INFO  com.agregator.Main - [TRANSFORM] Scalono 15 rekordow AgregatedRecord
-2026-11-16 21:41:53.515 [main] INFO  com.agregator.Main - ╔══════════════════════════════════════╗
-2026-11-16 21:41:53.516 [main] INFO  com.agregator.Main - ║  STAGE 3/3 – LOAD                    ║
-2026-11-16 21:41:53.516 [main] INFO  com.agregator.Main - ╚══════════════════════════════════════╝
-2026-11-16 21:41:53.516 [main] INFO  com.agregator.Main - [LOAD] Pominieto Oracle (skip.database=true w config.properties)
-2026-11-16 21:41:53.516 [main] INFO  com.agregator.load.CsvExporter - [CSV] Eksport 15 rekordow do pliku: efekt_szminki_output.csv
-2026-11-16 21:41:53.519 [main] INFO  com.agregator.load.CsvExporter - [CSV] Plik CSV zapisany: efekt_szminki_output.csv
-2026-11-16 21:41:53.519 [main] INFO  com.agregator.Main - [LOAD] Plik CSV wygenerowany: efekt_szminki_output.csv
-2026-11-16 21:41:53.520 [main] INFO  com.agregator.Main - ╔══════════════════════════════════════════╗
-2026-11-16 21:41:53.520 [main] INFO  com.agregator.Main - ║   Pipeline zakonczony pomyslnie!         ║
-2026-11-16 21:41:53.520 [main] INFO  com.agregator.Main - ║   Rekordy: {:>5}  |  Plik: 15
-2026-11-16 21:41:53.520 [main] INFO  com.agregator.Main - ╚══════════════════════════════════════════╝
-2026-11-16 21:41:53.520 [main] INFO  com.agregator.Main - Podglad pierwszych 3 rekordow:
-2026-11-16 21:41:53.520 [main] INFO  com.agregator.Main -   AgregatedRecord{year=2011, countryCode='PL', inflationRate=4.23940149625932, unemploymentRate=9.576, gdpGrowthRate=5.25546256612796, totalBoxOffice=5888084869.00USD, moviesCount=7, topMovie='Harry Potter and the Deathly Hallows: Part 2'}
-2026-11-16 21:41:53.527 [main] INFO  com.agregator.Main -   AgregatedRecord{year=2012, countryCode='PL', inflationRate=3.56037151702792, unemploymentRate=10.031, gdpGrowthRate=1.51178167644575, totalBoxOffice=0USD, moviesCount=0, topMovie='N/A'}
-2026-11-16 21:41:53.527 [main] INFO  com.agregator.Main -   AgregatedRecord{year=2013, countryCode='PL', inflationRate=0.991982606332335, unemploymentRate=10.293, gdpGrowthRate=0.684240607051805, totalBoxOffice=8852254793.00USD, moviesCount=10, topMovie='Frozen'}
+2026-12-15 10:01:43.052 [main] INFO  com.agregator.load.CsvExporter - [CSV] Eksport 2 rekordow do pliku: /var/folders/k2/crd7mc1x2cv3h89y94qb2v_m0000gn/T/junit4135749088930520606/sub/out.csv
+2026-12-15 10:01:43.061 [main] INFO  com.agregator.load.CsvExporter - [CSV] Plik CSV zapisany: /var/folders/k2/crd7mc1x2cv3h89y94qb2v_m0000gn/T/junit4135749088930520606/sub/out.csv
+2026-12-15 10:01:43.064 [main] INFO  com.agregator.load.CsvExporter - [CSV] Eksport 1 rekordow do pliku: /var/folders/k2/crd7mc1x2cv3h89y94qb2v_m0000gn/T/junit14663805861874541878/out.csv
+2026-12-15 10:01:43.065 [main] INFO  com.agregator.load.CsvExporter - [CSV] Plik CSV zapisany: /var/folders/k2/crd7mc1x2cv3h89y94qb2v_m0000gn/T/junit14663805861874541878/out.csv
+2026-12-15 10:01:43.374 [main] INFO  c.a.load.OracleDatabaseLoader - [DB] Start zapisu 2 rekordow do Oracle (batchSize=1)
+2026-12-15 10:01:43.424 [main] DEBUG c.a.load.OracleDatabaseLoader - [DB] Wykonano 1/2 rekordow
+2026-12-15 10:01:43.425 [main] DEBUG c.a.load.OracleDatabaseLoader - [DB] Wykonano 2/2 rekordow
+2026-12-15 10:01:43.426 [main] INFO  c.a.load.OracleDatabaseLoader - [DB] Zapis zakonczony. Lacznie 2 wierszy UPSERT.
+2026-12-15 10:01:43.426 [main] INFO  c.a.load.OracleDatabaseLoader - [DB] Start zapisu 2 rekordow do Oracle (batchSize=1)
+2026-12-15 10:01:43.430 [main] DEBUG c.a.load.OracleDatabaseLoader - [DB] Wykonano 1/2 rekordow
+2026-12-15 10:01:43.431 [main] DEBUG c.a.load.OracleDatabaseLoader - [DB] Wykonano 2/2 rekordow
+2026-12-15 10:01:43.432 [main] INFO  c.a.load.OracleDatabaseLoader - [DB] Zapis zakonczony. Lacznie 2 wierszy UPSERT.
+2026-12-15 10:01:43.441 [main] INFO  c.a.load.OracleDatabaseLoader - [DB] Start zapisu 2 rekordow do Oracle (batchSize=1)
+2026-12-15 10:01:43.446 [main] DEBUG c.a.load.OracleDatabaseLoader - [DB] Wykonano 1/2 rekordow
+2026-12-15 10:01:43.448 [main] ERROR c.a.load.OracleDatabaseLoader - [DB] Blad JDBC: SQLState=22001, kod=22001, msg=Value too long for column "KOD_KRAJU CHARACTER VARYING(5)": "'ZA_DLUGI_KOD' (12)"; SQL statement:
+MERGE INTO EFEKT_SZMINKI_ANALIZA dst USING (SELECT CAST(? AS NUMBER) AS ROK, CAST(? AS VARCHAR2(4000)) AS KOD_KRAJU, CAST(? AS NUMBER) AS INFLACJA_PROC, CAST(? AS NUMBER) AS BEZROBOCIE_PROC, CAST(? AS NUMBER) AS WZROST_PKB_PROC, CAST(? AS NUMBER) AS BOX_OFFICE_USD, CAST(? AS NUMBER) AS LICZBA_FILMOW, CAST(? AS VARCHAR2(4000)) AS TOP_FILM, CAST(? AS NUMBER) AS TOP_FILM_PRZYCHOD_USD, CAST(? AS NUMBER) AS BEZROBOCIE_ZMIANA_PP, CAST(? AS NUMBER) AS PKB_OS_WZROST_PROC, CAST(? AS NUMBER) AS KONSUMPCJA_OS_WZROST_PROC, CAST(? AS NUMBER) AS LUDNOSC, CAST(? AS NUMBER) AS KULTURA_OS_EUR, CAST(? AS NUMBER) AS KULTURA_OS_EUR2020, CAST(? AS NUMBER) AS KULTURA_WZROST_PROC, CAST(? AS NUMBER) AS KULTURA_UDZIAL_PROC, CAST(? AS NUMBER) AS KULTURA_UDZIAL_ZMIANA_PP, CAST(? AS NUMBER) AS BOX_OFFICE_USD2010, CAST(? AS NUMBER) AS BOX_OFFICE_WZROST_PROC, CAST(? AS VARCHAR2(4000)) AS ROK_PANDEMII, CAST(? AS VARCHAR2(4000)) AS SPOWOLNIENIE, CAST(? AS VARCHAR2(4000)) AS PODSTAWA_OCENY, CAST(? AS VARCHAR2(4000)) AS EFEKT_SZMINKI, CAST(? AS NUMBER) AS OCENIANY_WZROST_PROC, CAST(? AS NUMBER) AS ZWYKLY_WZROST_PROC, CAST(? AS NUMBER) AS ODCHYLENIE_PP, CAST(? AS NUMBER) AS ODCHYLENIE_WZGL_KONSUMPCJI_PP, CAST(? AS NUMBER) AS MALE_PRZYJEMNOSCI_ODCH_PP, CAST(? AS NUMBER) AS DUZE_ZAKUPY_ODCH_PP, CAST(? AS NUMBER) AS SAMOCHODY_WZROST_PROC, CAST(? AS NUMBER) AS WYCIECZKI_WZROST_PROC, CAST(? AS NUMBER) AS HIGIENA_KOSMETYKI_WZROST_PROC, CAST(? AS NUMBER) AS GASTRONOMIA_WZROST_PROC, CAST(? AS VARCHAR2(4000)) AS RODZAJ_WYDARZENIA, CAST(? AS VARCHAR2(4000)) AS WYDARZENIE, CAST(? AS VARCHAR2(4000)) AS POLA_UZUPELNIONE FROM dual) src ON (dst.ROK = src.ROK AND dst.KOD_KRAJU = src.KOD_KRAJU) WHEN MATCHED THEN UPDATE SET dst.INFLACJA_PROC = src.INFLACJA_PROC, dst.BEZROBOCIE_PROC = src.BEZROBOCIE_PROC, dst.WZROST_PKB_PROC = src.WZROST_PKB_PROC, dst.BOX_OFFICE_USD = src.BOX_OFFICE_USD, dst.LICZBA_FILMOW = src.LICZBA_FILMOW, dst.TOP_FILM = src.TOP_FILM, dst.TOP_FILM_PRZYCHOD_USD = src.TOP_FILM_PRZYCHOD_USD, dst.BEZROBOCIE_ZMIANA_PP = src.BEZROBOCIE_ZMIANA_PP, dst.PKB_OS_WZROST_PROC = src.PKB_OS_WZROST_PROC, dst.KONSUMPCJA_OS_WZROST_PROC = src.KONSUMPCJA_OS_WZROST_PROC, dst.LUDNOSC = src.LUDNOSC, dst.KULTURA_OS_EUR = src.KULTURA_OS_EUR, dst.KULTURA_OS_EUR2020 = src.KULTURA_OS_EUR2020, dst.KULTURA_WZROST_PROC = src.KULTURA_WZROST_PROC, dst.KULTURA_UDZIAL_PROC = src.KULTURA_UDZIAL_PROC, dst.KULTURA_UDZIAL_ZMIANA_PP = src.KULTURA_UDZIAL_ZMIANA_PP, dst.BOX_OFFICE_USD2010 = src.BOX_OFFICE_USD2010, dst.BOX_OFFICE_WZROST_PROC = src.BOX_OFFICE_WZROST_PROC, dst.ROK_PANDEMII = src.ROK_PANDEMII, dst.SPOWOLNIENIE = src.SPOWOLNIENIE, dst.PODSTAWA_OCENY = src.PODSTAWA_OCENY, dst.EFEKT_SZMINKI = src.EFEKT_SZMINKI, dst.OCENIANY_WZROST_PROC = src.OCENIANY_WZROST_PROC, dst.ZWYKLY_WZROST_PROC = src.ZWYKLY_WZROST_PROC, dst.ODCHYLENIE_PP = src.ODCHYLENIE_PP, dst.ODCHYLENIE_WZGL_KONSUMPCJI_PP = src.ODCHYLENIE_WZGL_KONSUMPCJI_PP, dst.MALE_PRZYJEMNOSCI_ODCH_PP = src.MALE_PRZYJEMNOSCI_ODCH_PP, dst.DUZE_ZAKUPY_ODCH_PP = src.DUZE_ZAKUPY_ODCH_PP, dst.SAMOCHODY_WZROST_PROC = src.SAMOCHODY_WZROST_PROC, dst.WYCIECZKI_WZROST_PROC = src.WYCIECZKI_WZROST_PROC, dst.HIGIENA_KOSMETYKI_WZROST_PROC = src.HIGIENA_KOSMETYKI_WZROST_PROC, dst.GASTRONOMIA_WZROST_PROC = src.GASTRONOMIA_WZROST_PROC, dst.RODZAJ_WYDARZENIA = src.RODZAJ_WYDARZENIA, dst.WYDARZENIE = src.WYDARZENIE, dst.POLA_UZUPELNIONE = src.POLA_UZUPELNIONE, dst.DATA_AKTUALIZACJI = SYSDATE WHEN NOT MATCHED THEN INSERT (ROK, KOD_KRAJU, INFLACJA_PROC, BEZROBOCIE_PROC, WZROST_PKB_PROC, BOX_OFFICE_USD, LICZBA_FILMOW, TOP_FILM, TOP_FILM_PRZYCHOD_USD, BEZROBOCIE_ZMIANA_PP, PKB_OS_WZROST_PROC, KONSUMPCJA_OS_WZROST_PROC, LUDNOSC, KULTURA_OS_EUR, KULTURA_OS_EUR2020, KULTURA_WZROST_PROC, KULTURA_UDZIAL_PROC, KULTURA_UDZIAL_ZMIANA_PP, BOX_OFFICE_USD2010, BOX_OFFICE_WZROST_PROC, ROK_PANDEMII, SPOWOLNIENIE, PODSTAWA_OCENY, EFEKT_SZMINKI, OCENIANY_WZROST_PROC, ZWYKLY_WZROST_PROC, ODCHYLENIE_PP, ODCHYLENIE_WZGL_KONSUMPCJI_PP, MALE_PRZYJEMNOSCI_ODCH_PP, DUZE_ZAKUPY_ODCH_PP, SAMOCHODY_WZROST_PROC, WYCIECZKI_WZROST_PROC, HIGIENA_KOSMETYKI_WZROST_PROC, GASTRONOMIA_WZROST_PROC, RODZAJ_WYDARZENIA, WYDARZENIE, POLA_UZUPELNIONE, DATA_ZALADOWANIA) VALUES (src.ROK, src.KOD_KRAJU, src.INFLACJA_PROC, src.BEZROBOCIE_PROC, src.WZROST_PKB_PROC, src.BOX_OFFICE_USD, src.LICZBA_FILMOW, src.TOP_FILM, src.TOP_FILM_PRZYCHOD_USD, src.BEZROBOCIE_ZMIANA_PP, src.PKB_OS_WZROST_PROC, src.KONSUMPCJA_OS_WZROST_PROC, src.LUDNOSC, src.KULTURA_OS_EUR, src.KULTURA_OS_EUR2020, src.KULTURA_WZROST_PROC, src.KULTURA_UDZIAL_PROC, src.KULTURA_UDZIAL_ZMIANA_PP, src.BOX_OFFICE_USD2010, src.BOX_OFFICE_WZROST_PROC, src.ROK_PANDEMII, src.SPOWOLNIENIE, src.PODSTAWA_OCENY, src.EFEKT_SZMINKI, src.OCENIANY_WZROST_PROC, src.ZWYKLY_WZROST_PROC, src.ODCHYLENIE_PP, src.ODCHYLENIE_WZGL_KONSUMPCJI_PP, src.MALE_PRZYJEMNOSCI_ODCH_PP, src.DUZE_ZAKUPY_ODCH_PP, src.SAMOCHODY_WZROST_PROC, src.WYCIECZKI_WZROST_PROC, src.HIGIENA_KOSMETYKI_WZROST_PROC, src.GASTRONOMIA_WZROST_PROC, src.RODZAJ_WYDARZENIA, src.WYDARZENIE, src.POLA_UZUPELNIONE, SYSDATE) [22001-224]
+2026-12-15 10:01:44.367 [main] INFO  c.agregator.extract.WorldBankClient - [WorldBank] Start pobierania dla krajow=[XX], lata 2005–2006
+2026-12-15 10:01:44.508 [api-http] WARN  c.agregator.extract.WorldBankClient - [WorldBank] Odpowiedz bez danych: not valid
+2026-12-15 10:01:44.509 [api-http] WARN  c.agregator.extract.WorldBankClient - [WorldBank] Odpowiedz bez danych: not valid
+2026-12-15 10:01:44.509 [api-http] WARN  c.agregator.extract.WorldBankClient - [WorldBank] Odpowiedz bez danych: not valid
+2026-12-15 10:01:44.510 [api-http] WARN  c.agregator.extract.WorldBankClient - [WorldBank] Odpowiedz bez danych: not valid
+2026-12-15 10:01:44.510 [api-http] WARN  c.agregator.extract.WorldBankClient - [WorldBank] Odpowiedz bez danych: not valid
+2026-12-15 10:01:44.510 [api-http] WARN  c.agregator.extract.WorldBankClient - [WorldBank] Odpowiedz bez danych: not valid
+2026-12-15 10:01:44.510 [api-http] WARN  c.agregator.extract.WorldBankClient - [WorldBank] Brak danych dla kraju 'XX' – sprawdz kod ISO
+2026-12-15 10:01:44.511 [api-http] INFO  c.agregator.extract.WorldBankClient - [WorldBank] Sparsowano 0 rekordow makro
+2026-12-15 10:01:44.521 [main] INFO  com.agregator.extract.TmdbClient - [TMDB] Start pobierania filmow dla 15 lat, top 10 per rok
+2026-12-15 10:01:44.533 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.533 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.534 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.533 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.555 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.555 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.556 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.556 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.573 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.573 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.573 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.573 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.592 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.592 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.592 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200600 – HTTP 429 dla /movie/200600; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.593 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.610 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200602 – HTTP 429 dla /movie/200602; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.610 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200601 – HTTP 429 dla /movie/200601; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.610 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200603 – HTTP 429 dla /movie/200603; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.610 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200604 – HTTP 429 dla /movie/200604; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.627 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200605 – HTTP 429 dla /movie/200605; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.627 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200608 – HTTP 429 dla /movie/200608; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.627 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200606 – HTTP 429 dla /movie/200606; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.628 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200607 – HTTP 429 dla /movie/200607; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.644 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200700 – HTTP 429 dla /movie/200700; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.644 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200702 – HTTP 429 dla /movie/200702; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.644 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200701 – HTTP 429 dla /movie/200701; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.644 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200609 – HTTP 429 dla /movie/200609; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.653 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2006: sparsowano 10 filmow
+2026-12-15 10:01:44.660 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200703 – HTTP 429 dla /movie/200703; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.661 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200706 – HTTP 429 dla /movie/200706; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.661 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200704 – HTTP 429 dla /movie/200704; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.661 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200705 – HTTP 429 dla /movie/200705; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.678 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200707 – HTTP 429 dla /movie/200707; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.678 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200500 – HTTP 429 dla /movie/200500; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.678 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200708 – HTTP 429 dla /movie/200708; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.678 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200709 – HTTP 429 dla /movie/200709; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.687 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2007: sparsowano 10 filmow
+2026-12-15 10:01:44.694 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200501 – HTTP 429 dla /movie/200501; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.694 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200502 – HTTP 429 dla /movie/200502; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.694 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200800 – HTTP 429 dla /movie/200800; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.695 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200503 – HTTP 429 dla /movie/200503; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.710 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200504 – HTTP 429 dla /movie/200504; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.710 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200803 – HTTP 429 dla /movie/200803; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.711 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200801 – HTTP 429 dla /movie/200801; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.711 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200802 – HTTP 429 dla /movie/200802; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.725 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200805 – HTTP 429 dla /movie/200805; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.726 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200804 – HTTP 429 dla /movie/200804; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.726 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200506 – HTTP 429 dla /movie/200506; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.726 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200505 – HTTP 429 dla /movie/200505; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.741 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200809 – HTTP 429 dla /movie/200809; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.741 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200808 – HTTP 429 dla /movie/200808; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.741 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200807 – HTTP 429 dla /movie/200807; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.741 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200806 – HTTP 429 dla /movie/200806; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.749 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2008: sparsowano 10 filmow
+2026-12-15 10:01:44.756 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200507 – HTTP 429 dla /movie/200507; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.756 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200509 – HTTP 429 dla /movie/200509; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.757 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201200 – HTTP 429 dla /movie/201200; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.757 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200508 – HTTP 429 dla /movie/200508; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.764 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2005: sparsowano 10 filmow
+2026-12-15 10:01:44.771 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201201 – HTTP 429 dla /movie/201201; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.771 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201202 – HTTP 429 dla /movie/201202; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.771 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201204 – HTTP 429 dla /movie/201204; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.772 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201203 – HTTP 429 dla /movie/201203; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.786 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201205 – HTTP 429 dla /movie/201205; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.786 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201208 – HTTP 429 dla /movie/201208; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.786 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201206 – HTTP 429 dla /movie/201206; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.787 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201207 – HTTP 429 dla /movie/201207; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.803 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201100 – HTTP 429 dla /movie/201100; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.803 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201101 – HTTP 429 dla /movie/201101; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.803 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201209 – HTTP 429 dla /movie/201209; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.803 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201102 – HTTP 429 dla /movie/201102; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.812 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2012: sparsowano 10 filmow
+2026-12-15 10:01:44.966 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201103 – HTTP 429 dla /movie/201103; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.990 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201104 – HTTP 429 dla /movie/201104; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.996 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201106 – HTTP 429 dla /movie/201106; proba 1/6, czekam 1 ms
+2026-12-15 10:01:44.998 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201105 – HTTP 429 dla /movie/201105; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.015 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201108 – HTTP 429 dla /movie/201108; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.017 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200900 – HTTP 429 dla /movie/200900; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.017 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201109 – HTTP 429 dla /movie/201109; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.019 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201107 – HTTP 429 dla /movie/201107; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.056 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200902 – HTTP 429 dla /movie/200902; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.056 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200901 – HTTP 429 dla /movie/200901; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.057 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2011: sparsowano 10 filmow
+2026-12-15 10:01:45.064 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200903 – HTTP 429 dla /movie/200903; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.064 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201000 – HTTP 429 dla /movie/201000; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.072 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200904 – HTTP 429 dla /movie/200904; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.074 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201001 – HTTP 429 dla /movie/201001; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.083 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201003 – HTTP 429 dla /movie/201003; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.083 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201002 – HTTP 429 dla /movie/201002; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.089 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201004 – HTTP 429 dla /movie/201004; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.089 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200905 – HTTP 429 dla /movie/200905; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.097 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201005 – HTTP 429 dla /movie/201005; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.097 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201006 – HTTP 429 dla /movie/201006; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.104 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201008 – HTTP 429 dla /movie/201008; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.104 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201007 – HTTP 429 dla /movie/201007; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.112 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201009 – HTTP 429 dla /movie/201009; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.113 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200906 – HTTP 429 dla /movie/200906; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.119 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200908 – HTTP 429 dla /movie/200908; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.119 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200907 – HTTP 429 dla /movie/200907; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.120 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2010: sparsowano 10 filmow
+2026-12-15 10:01:45.127 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200909 – HTTP 429 dla /movie/200909; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.127 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201300 – HTTP 429 dla /movie/201300; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.134 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201301 – HTTP 429 dla /movie/201301; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.136 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2009: sparsowano 10 filmow
+2026-12-15 10:01:45.136 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201302 – HTTP 429 dla /movie/201302; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.144 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201400 – HTTP 429 dla /movie/201400; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.144 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201303 – HTTP 429 dla /movie/201303; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.150 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201305 – HTTP 429 dla /movie/201305; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.150 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201304 – HTTP 429 dla /movie/201304; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.160 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201306 – HTTP 429 dla /movie/201306; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.161 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201307 – HTTP 429 dla /movie/201307; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.166 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201401 – HTTP 429 dla /movie/201401; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.166 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201308 – HTTP 429 dla /movie/201308; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.175 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201500 – HTTP 429 dla /movie/201500; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.175 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201309 – HTTP 429 dla /movie/201309; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.182 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201502 – HTTP 429 dla /movie/201502; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.182 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201501 – HTTP 429 dla /movie/201501; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.184 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2013: sparsowano 10 filmow
+2026-12-15 10:01:45.190 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201503 – HTTP 429 dla /movie/201503; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.190 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201504 – HTTP 429 dla /movie/201504; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.197 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201505 – HTTP 429 dla /movie/201505; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.197 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201506 – HTTP 429 dla /movie/201506; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.204 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201507 – HTTP 429 dla /movie/201507; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.204 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201508 – HTTP 429 dla /movie/201508; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.210 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201509 – HTTP 429 dla /movie/201509; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.212 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201600 – HTTP 429 dla /movie/201600; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.218 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201601 – HTTP 429 dla /movie/201601; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.218 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2015: sparsowano 10 filmow
+2026-12-15 10:01:45.218 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201602 – HTTP 429 dla /movie/201602; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.224 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201604 – HTTP 429 dla /movie/201604; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.225 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201603 – HTTP 429 dla /movie/201603; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.232 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201605 – HTTP 429 dla /movie/201605; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.233 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201606 – HTTP 429 dla /movie/201606; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.240 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201608 – HTTP 429 dla /movie/201608; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.240 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201607 – HTTP 429 dla /movie/201607; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.246 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201609 – HTTP 429 dla /movie/201609; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.246 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201402 – HTTP 429 dla /movie/201402; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.254 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201403 – HTTP 429 dla /movie/201403; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.254 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201404 – HTTP 429 dla /movie/201404; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.254 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2016: sparsowano 10 filmow
+2026-12-15 10:01:45.261 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201406 – HTTP 429 dla /movie/201406; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.261 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201405 – HTTP 429 dla /movie/201405; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.268 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201407 – HTTP 429 dla /movie/201407; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.268 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201408 – HTTP 429 dla /movie/201408; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.276 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201409 – HTTP 429 dla /movie/201409; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.276 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201900 – HTTP 429 dla /movie/201900; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.283 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201901 – HTTP 429 dla /movie/201901; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.283 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201902 – HTTP 429 dla /movie/201902; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.284 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2014: sparsowano 10 filmow
+2026-12-15 10:01:45.290 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201904 – HTTP 429 dla /movie/201904; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.291 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201903 – HTTP 429 dla /movie/201903; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.297 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201905 – HTTP 429 dla /movie/201905; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.297 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201906 – HTTP 429 dla /movie/201906; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.304 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201907 – HTTP 429 dla /movie/201907; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.305 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201908 – HTTP 429 dla /movie/201908; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.312 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201800 – HTTP 429 dla /movie/201800; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.312 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201909 – HTTP 429 dla /movie/201909; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.319 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201801 – HTTP 429 dla /movie/201801; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.319 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2019: sparsowano 10 filmow
+2026-12-15 10:01:45.319 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201802 – HTTP 429 dla /movie/201802; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.326 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201804 – HTTP 429 dla /movie/201804; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.326 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201803 – HTTP 429 dla /movie/201803; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.333 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201806 – HTTP 429 dla /movie/201806; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.333 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201805 – HTTP 429 dla /movie/201805; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.340 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201808 – HTTP 429 dla /movie/201808; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.340 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201807 – HTTP 429 dla /movie/201807; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.347 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201809 – HTTP 429 dla /movie/201809; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.348 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201700 – HTTP 429 dla /movie/201700; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.356 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201702 – HTTP 429 dla /movie/201702; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.356 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201701 – HTTP 429 dla /movie/201701; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.356 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2018: sparsowano 10 filmow
+2026-12-15 10:01:45.365 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201703 – HTTP 429 dla /movie/201703; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.366 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201704 – HTTP 429 dla /movie/201704; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.373 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201706 – HTTP 429 dla /movie/201706; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.373 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201705 – HTTP 429 dla /movie/201705; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.380 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201707 – HTTP 429 dla /movie/201707; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.380 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201708 – HTTP 429 dla /movie/201708; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.388 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201709 – HTTP 429 dla /movie/201709; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.396 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2017: sparsowano 10 filmow
+2026-12-15 10:01:45.397 [api-http] INFO  com.agregator.extract.TmdbClient - [TMDB] Pobrano lacznie 150 filmow ze wszystkich lat
+2026-12-15 10:01:45.403 [main] INFO  com.agregator.extract.TmdbClient - [TMDB] Start pobierania filmow dla 1 lat, top 10 per rok
+2026-12-15 10:01:45.420 [api-http] WARN  com.agregator.extract.TmdbClient - [TMDB] Film id=202003 nie istnieje – pomijam
+2026-12-15 10:01:45.433 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2020: sparsowano 9 filmow
+2026-12-15 10:01:45.433 [api-http] INFO  com.agregator.extract.TmdbClient - [TMDB] Pobrano lacznie 9 filmow ze wszystkich lat
+2026-12-15 10:01:45.434 [main] INFO  com.agregator.extract.TmdbClient - [TMDB] Start pobierania filmow dla 1 lat, top 10 per rok
+2026-12-15 10:01:45.447 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/202003 – HTTP 503 dla /movie/202003; proba 1/6, czekam 1 ms
+2026-12-15 10:01:45.454 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/202003 – HTTP 503 dla /movie/202003; proba 2/6, czekam 2 ms
+2026-12-15 10:01:45.463 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/202003 – HTTP 503 dla /movie/202003; proba 3/6, czekam 4 ms
+2026-12-15 10:01:45.476 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/202003 – HTTP 503 dla /movie/202003; proba 4/6, czekam 8 ms
+2026-12-15 10:01:45.492 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/202003 – HTTP 503 dla /movie/202003; proba 5/6, czekam 16 ms
+2026-12-15 10:01:45.522 [main] INFO  c.agregator.extract.WorldBankClient - [WorldBank] Start pobierania dla krajow=[POL, US], lata 2005–2006
+2026-12-15 10:01:45.537 [api-http] INFO  c.agregator.extract.WorldBankClient - [WorldBank] Sparsowano 2 rekordow makro
+2026-12-15 10:01:45.552 [api-http] INFO  c.agregator.extract.EurostatClient - [Eurostat] Pobrano 2 rekordow wydatkow gospodarstw
+2026-12-15 10:01:45.555 [main] INFO  com.agregator.extract.TmdbClient - [TMDB] Start pobierania filmow dla 1 lat, top 50 per rok
+2026-12-15 10:01:45.652 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2020: sparsowano 50 filmow
+2026-12-15 10:01:45.652 [api-http] INFO  com.agregator.extract.TmdbClient - [TMDB] Pobrano lacznie 50 filmow ze wszystkich lat
+2026-12-15 10:01:45.655 [main] INFO  com.agregator.extract.TmdbClient - [TMDB] Start pobierania filmow dla 1 lat, top 10 per rok
+2026-12-15 10:01:45.666 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 3 rekordow makro...
+2026-12-15 10:01:45.669 [main] WARN  com.agregator.transform.DataCleaner - [Cleaner] Imputacja: PL 2020 inflation -> srednia 2.0000
+2026-12-15 10:01:45.669 [main] WARN  com.agregator.transform.DataCleaner - [Cleaner] PL: brak danych 'unemployment' w calym zakresie – pole pozostaje puste
+2026-12-15 10:01:45.670 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu makro: 3 rekordow
+2026-12-15 10:01:45.671 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 2 rekordow filmowych...
+2026-12-15 10:01:45.671 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Usunieto 1 rekordow filmowych (duplikaty / brak revenue)
+2026-12-15 10:01:45.671 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu filmow: 1 rekordow
+2026-12-15 10:01:45.671 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 2 rekordow filmowych...
+2026-12-15 10:01:45.671 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Usunieto 1 rekordow filmowych (duplikaty / brak revenue)
+2026-12-15 10:01:45.671 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu filmow: 1 rekordow
+2026-12-15 10:01:45.672 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 2 rekordow makro...
+2026-12-15 10:01:45.672 [main] WARN  com.agregator.transform.DataCleaner - [Cleaner] Usunieto 1 outlierow inflacji (> 1000.0%)
+2026-12-15 10:01:45.672 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu makro: 1 rekordow
+2026-12-15 10:01:45.672 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 0 rekordow makro...
+2026-12-15 10:01:45.672 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu makro: 0 rekordow
+2026-12-15 10:01:45.673 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 3 rekordow makro...
+2026-12-15 10:01:45.673 [main] WARN  com.agregator.transform.DataCleaner - [Cleaner] Imputacja: PL 2020 inflation -> srednia 3.0000
+2026-12-15 10:01:45.673 [main] WARN  com.agregator.transform.DataCleaner - [Cleaner] Imputacja: PL 2020 unemployment -> srednia 5.0000
+2026-12-15 10:01:45.673 [main] WARN  com.agregator.transform.DataCleaner - [Cleaner] Imputacja: PL 2020 gdp -> srednia 2.0000
+2026-12-15 10:01:45.673 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu makro: 3 rekordow
+2026-12-15 10:01:45.674 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 2 rekordow filmowych...
+2026-12-15 10:01:45.674 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Usunieto 1 rekordow filmowych (duplikaty / brak revenue)
+2026-12-15 10:01:45.674 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu filmow: 1 rekordow
+2026-12-15 10:01:45.674 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 3 rekordow makro...
+2026-12-15 10:01:45.675 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Usunieto 1 duplikatow makro
+2026-12-15 10:01:45.675 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu makro: 2 rekordow
+2026-12-15 10:01:45.675 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 2 rekordow filmowych...
+2026-12-15 10:01:45.675 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Usunieto 1 rekordow filmowych (duplikaty / brak revenue)
+2026-12-15 10:01:45.675 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu filmow: 1 rekordow
+2026-12-15 10:01:45.675 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 3 rekordow makro...
+2026-12-15 10:01:45.675 [main] WARN  com.agregator.transform.DataCleaner - [Cleaner] Imputacja: PL 2020 inflation -> srednia 3.0000
+2026-12-15 10:01:45.675 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu makro: 3 rekordow
+2026-12-15 10:01:45.681 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 2 rekordow
+2026-12-15 10:01:45.682 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 2 rekordow
+2026-12-15 10:01:45.683 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 1 rekordow
+2026-12-15 10:01:45.685 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 10 rekordow
+2026-12-15 10:01:45.687 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 10 rekordow
+2026-12-15 10:01:45.688 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 6 rekordow
+2026-12-15 10:01:45.691 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 10 rekordow
+2026-12-15 10:01:45.691 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 10 rekordow
+2026-12-15 10:01:45.692 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 10 rekordow
+2026-12-15 10:01:45.693 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 10 rekordow
+2026-12-15 10:01:45.694 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 10 rekordow
+2026-12-15 10:01:45.694 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 10 rekordow
+2026-12-15 10:01:45.695 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 10 rekordow
+2026-12-15 10:01:45.696 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 10 rekordow
+2026-12-15 10:01:45.698 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie 1 rekordow makro z 3 filmami...
+2026-12-15 10:01:45.699 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2019: 3 filmow | revenue=1400000000.00 USD | top='Blockbuster'
+2026-12-15 10:01:45.700 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie zakonczone: 1 rekordow AgregatedRecord
+2026-12-15 10:01:45.700 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie 3 rekordow makro z 1 filmami...
+2026-12-15 10:01:45.700 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2020: 1 filmow | revenue=100.00 USD | top='Film'
+2026-12-15 10:01:45.700 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2019
+2026-12-15 10:01:45.700 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie zakonczone: 3 rekordow AgregatedRecord
+2026-12-15 10:01:45.701 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie 3 rekordow makro z 1 filmami...
+2026-12-15 10:01:45.701 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2021
+2026-12-15 10:01:45.701 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2019
+2026-12-15 10:01:45.701 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2020: 1 filmow | revenue=500000000.00 USD | top='Film 2020'
+2026-12-15 10:01:45.701 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie zakonczone: 3 rekordow AgregatedRecord
+2026-12-15 10:01:45.702 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie 0 rekordow makro z 1 filmami...
+2026-12-15 10:01:45.702 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie zakonczone: 0 rekordow AgregatedRecord
+2026-12-15 10:01:45.703 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie 1 rekordow makro z 0 filmami...
+2026-12-15 10:01:45.703 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2023
+2026-12-15 10:01:45.703 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie zakonczone: 1 rekordow AgregatedRecord
+2026-12-15 10:01:45.703 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie 1 rekordow makro z 3 filmami...
+2026-12-15 10:01:45.703 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2020: 3 filmow | revenue=1000000000.00 USD | top='Film A'
+2026-12-15 10:01:45.703 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie zakonczone: 1 rekordow AgregatedRecord
+2026-12-15 10:01:45.703 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie 1 rekordow makro z 0 filmami...
+2026-12-15 10:01:45.703 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2022
+2026-12-15 10:01:45.703 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie zakonczone: 1 rekordow AgregatedRecord
+2026-12-15 10:09:02.838 [main] INFO  com.agregator.load.CsvExporter - [CSV] Eksport 2 rekordow do pliku: /var/folders/k2/crd7mc1x2cv3h89y94qb2v_m0000gn/T/junit68447397821535180/sub/out.csv
+2026-12-15 10:09:02.843 [main] INFO  com.agregator.load.CsvExporter - [CSV] Plik CSV zapisany: /var/folders/k2/crd7mc1x2cv3h89y94qb2v_m0000gn/T/junit68447397821535180/sub/out.csv
+2026-12-15 10:09:02.846 [main] INFO  com.agregator.load.CsvExporter - [CSV] Eksport 1 rekordow do pliku: /var/folders/k2/crd7mc1x2cv3h89y94qb2v_m0000gn/T/junit9850379427962433874/out.csv
+2026-12-15 10:09:02.847 [main] INFO  com.agregator.load.CsvExporter - [CSV] Plik CSV zapisany: /var/folders/k2/crd7mc1x2cv3h89y94qb2v_m0000gn/T/junit9850379427962433874/out.csv
+2026-12-15 10:09:03.022 [main] INFO  c.a.load.OracleDatabaseLoader - [DB] Start zapisu 2 rekordow do Oracle (batchSize=1)
+2026-12-15 10:09:03.032 [main] DEBUG c.a.load.OracleDatabaseLoader - [DB] Wykonano 1/2 rekordow
+2026-12-15 10:09:03.033 [main] DEBUG c.a.load.OracleDatabaseLoader - [DB] Wykonano 2/2 rekordow
+2026-12-15 10:09:03.033 [main] INFO  c.a.load.OracleDatabaseLoader - [DB] Zapis zakonczony. Lacznie 2 wierszy UPSERT.
+2026-12-15 10:09:03.033 [main] INFO  c.a.load.OracleDatabaseLoader - [DB] Start zapisu 2 rekordow do Oracle (batchSize=1)
+2026-12-15 10:09:03.036 [main] DEBUG c.a.load.OracleDatabaseLoader - [DB] Wykonano 1/2 rekordow
+2026-12-15 10:09:03.036 [main] DEBUG c.a.load.OracleDatabaseLoader - [DB] Wykonano 2/2 rekordow
+2026-12-15 10:09:03.036 [main] INFO  c.a.load.OracleDatabaseLoader - [DB] Zapis zakonczony. Lacznie 2 wierszy UPSERT.
+2026-12-15 10:09:03.040 [main] INFO  c.a.load.OracleDatabaseLoader - [DB] Start zapisu 2 rekordow do Oracle (batchSize=1)
+2026-12-15 10:09:03.043 [main] DEBUG c.a.load.OracleDatabaseLoader - [DB] Wykonano 1/2 rekordow
+2026-12-15 10:09:03.044 [main] ERROR c.a.load.OracleDatabaseLoader - [DB] Blad JDBC: SQLState=22001, kod=22001, msg=Value too long for column "KOD_KRAJU CHARACTER VARYING(5)": "'ZA_DLUGI_KOD' (12)"; SQL statement:
+MERGE INTO EFEKT_SZMINKI_ANALIZA dst USING (SELECT CAST(? AS NUMBER) AS ROK, CAST(? AS VARCHAR2(4000)) AS KOD_KRAJU, CAST(? AS NUMBER) AS INFLACJA_PROC, CAST(? AS NUMBER) AS BEZROBOCIE_PROC, CAST(? AS NUMBER) AS WZROST_PKB_PROC, CAST(? AS NUMBER) AS BOX_OFFICE_USD, CAST(? AS NUMBER) AS LICZBA_FILMOW, CAST(? AS VARCHAR2(4000)) AS TOP_FILM, CAST(? AS NUMBER) AS TOP_FILM_PRZYCHOD_USD, CAST(? AS NUMBER) AS BEZROBOCIE_ZMIANA_PP, CAST(? AS NUMBER) AS PKB_OS_WZROST_PROC, CAST(? AS NUMBER) AS KONSUMPCJA_OS_WZROST_PROC, CAST(? AS NUMBER) AS LUDNOSC, CAST(? AS NUMBER) AS KULTURA_OS_EUR, CAST(? AS NUMBER) AS KULTURA_OS_EUR2020, CAST(? AS NUMBER) AS KULTURA_WZROST_PROC, CAST(? AS NUMBER) AS KULTURA_UDZIAL_PROC, CAST(? AS NUMBER) AS KULTURA_UDZIAL_ZMIANA_PP, CAST(? AS NUMBER) AS BOX_OFFICE_USD2010, CAST(? AS NUMBER) AS BOX_OFFICE_WZROST_PROC, CAST(? AS VARCHAR2(4000)) AS ROK_PANDEMII, CAST(? AS VARCHAR2(4000)) AS SPOWOLNIENIE, CAST(? AS VARCHAR2(4000)) AS PODSTAWA_OCENY, CAST(? AS VARCHAR2(4000)) AS EFEKT_SZMINKI, CAST(? AS NUMBER) AS OCENIANY_WZROST_PROC, CAST(? AS NUMBER) AS ZWYKLY_WZROST_PROC, CAST(? AS NUMBER) AS ODCHYLENIE_PP, CAST(? AS NUMBER) AS ODCHYLENIE_WZGL_KONSUMPCJI_PP, CAST(? AS NUMBER) AS MALE_PRZYJEMNOSCI_ODCH_PP, CAST(? AS NUMBER) AS DUZE_ZAKUPY_ODCH_PP, CAST(? AS NUMBER) AS SAMOCHODY_WZROST_PROC, CAST(? AS NUMBER) AS WYCIECZKI_WZROST_PROC, CAST(? AS NUMBER) AS HIGIENA_KOSMETYKI_WZROST_PROC, CAST(? AS NUMBER) AS GASTRONOMIA_WZROST_PROC, CAST(? AS VARCHAR2(4000)) AS RODZAJ_WYDARZENIA, CAST(? AS VARCHAR2(4000)) AS WYDARZENIE, CAST(? AS VARCHAR2(4000)) AS POLA_UZUPELNIONE FROM dual) src ON (dst.ROK = src.ROK AND dst.KOD_KRAJU = src.KOD_KRAJU) WHEN MATCHED THEN UPDATE SET dst.INFLACJA_PROC = src.INFLACJA_PROC, dst.BEZROBOCIE_PROC = src.BEZROBOCIE_PROC, dst.WZROST_PKB_PROC = src.WZROST_PKB_PROC, dst.BOX_OFFICE_USD = src.BOX_OFFICE_USD, dst.LICZBA_FILMOW = src.LICZBA_FILMOW, dst.TOP_FILM = src.TOP_FILM, dst.TOP_FILM_PRZYCHOD_USD = src.TOP_FILM_PRZYCHOD_USD, dst.BEZROBOCIE_ZMIANA_PP = src.BEZROBOCIE_ZMIANA_PP, dst.PKB_OS_WZROST_PROC = src.PKB_OS_WZROST_PROC, dst.KONSUMPCJA_OS_WZROST_PROC = src.KONSUMPCJA_OS_WZROST_PROC, dst.LUDNOSC = src.LUDNOSC, dst.KULTURA_OS_EUR = src.KULTURA_OS_EUR, dst.KULTURA_OS_EUR2020 = src.KULTURA_OS_EUR2020, dst.KULTURA_WZROST_PROC = src.KULTURA_WZROST_PROC, dst.KULTURA_UDZIAL_PROC = src.KULTURA_UDZIAL_PROC, dst.KULTURA_UDZIAL_ZMIANA_PP = src.KULTURA_UDZIAL_ZMIANA_PP, dst.BOX_OFFICE_USD2010 = src.BOX_OFFICE_USD2010, dst.BOX_OFFICE_WZROST_PROC = src.BOX_OFFICE_WZROST_PROC, dst.ROK_PANDEMII = src.ROK_PANDEMII, dst.SPOWOLNIENIE = src.SPOWOLNIENIE, dst.PODSTAWA_OCENY = src.PODSTAWA_OCENY, dst.EFEKT_SZMINKI = src.EFEKT_SZMINKI, dst.OCENIANY_WZROST_PROC = src.OCENIANY_WZROST_PROC, dst.ZWYKLY_WZROST_PROC = src.ZWYKLY_WZROST_PROC, dst.ODCHYLENIE_PP = src.ODCHYLENIE_PP, dst.ODCHYLENIE_WZGL_KONSUMPCJI_PP = src.ODCHYLENIE_WZGL_KONSUMPCJI_PP, dst.MALE_PRZYJEMNOSCI_ODCH_PP = src.MALE_PRZYJEMNOSCI_ODCH_PP, dst.DUZE_ZAKUPY_ODCH_PP = src.DUZE_ZAKUPY_ODCH_PP, dst.SAMOCHODY_WZROST_PROC = src.SAMOCHODY_WZROST_PROC, dst.WYCIECZKI_WZROST_PROC = src.WYCIECZKI_WZROST_PROC, dst.HIGIENA_KOSMETYKI_WZROST_PROC = src.HIGIENA_KOSMETYKI_WZROST_PROC, dst.GASTRONOMIA_WZROST_PROC = src.GASTRONOMIA_WZROST_PROC, dst.RODZAJ_WYDARZENIA = src.RODZAJ_WYDARZENIA, dst.WYDARZENIE = src.WYDARZENIE, dst.POLA_UZUPELNIONE = src.POLA_UZUPELNIONE, dst.DATA_AKTUALIZACJI = SYSDATE WHEN NOT MATCHED THEN INSERT (ROK, KOD_KRAJU, INFLACJA_PROC, BEZROBOCIE_PROC, WZROST_PKB_PROC, BOX_OFFICE_USD, LICZBA_FILMOW, TOP_FILM, TOP_FILM_PRZYCHOD_USD, BEZROBOCIE_ZMIANA_PP, PKB_OS_WZROST_PROC, KONSUMPCJA_OS_WZROST_PROC, LUDNOSC, KULTURA_OS_EUR, KULTURA_OS_EUR2020, KULTURA_WZROST_PROC, KULTURA_UDZIAL_PROC, KULTURA_UDZIAL_ZMIANA_PP, BOX_OFFICE_USD2010, BOX_OFFICE_WZROST_PROC, ROK_PANDEMII, SPOWOLNIENIE, PODSTAWA_OCENY, EFEKT_SZMINKI, OCENIANY_WZROST_PROC, ZWYKLY_WZROST_PROC, ODCHYLENIE_PP, ODCHYLENIE_WZGL_KONSUMPCJI_PP, MALE_PRZYJEMNOSCI_ODCH_PP, DUZE_ZAKUPY_ODCH_PP, SAMOCHODY_WZROST_PROC, WYCIECZKI_WZROST_PROC, HIGIENA_KOSMETYKI_WZROST_PROC, GASTRONOMIA_WZROST_PROC, RODZAJ_WYDARZENIA, WYDARZENIE, POLA_UZUPELNIONE, DATA_ZALADOWANIA) VALUES (src.ROK, src.KOD_KRAJU, src.INFLACJA_PROC, src.BEZROBOCIE_PROC, src.WZROST_PKB_PROC, src.BOX_OFFICE_USD, src.LICZBA_FILMOW, src.TOP_FILM, src.TOP_FILM_PRZYCHOD_USD, src.BEZROBOCIE_ZMIANA_PP, src.PKB_OS_WZROST_PROC, src.KONSUMPCJA_OS_WZROST_PROC, src.LUDNOSC, src.KULTURA_OS_EUR, src.KULTURA_OS_EUR2020, src.KULTURA_WZROST_PROC, src.KULTURA_UDZIAL_PROC, src.KULTURA_UDZIAL_ZMIANA_PP, src.BOX_OFFICE_USD2010, src.BOX_OFFICE_WZROST_PROC, src.ROK_PANDEMII, src.SPOWOLNIENIE, src.PODSTAWA_OCENY, src.EFEKT_SZMINKI, src.OCENIANY_WZROST_PROC, src.ZWYKLY_WZROST_PROC, src.ODCHYLENIE_PP, src.ODCHYLENIE_WZGL_KONSUMPCJI_PP, src.MALE_PRZYJEMNOSCI_ODCH_PP, src.DUZE_ZAKUPY_ODCH_PP, src.SAMOCHODY_WZROST_PROC, src.WYCIECZKI_WZROST_PROC, src.HIGIENA_KOSMETYKI_WZROST_PROC, src.GASTRONOMIA_WZROST_PROC, src.RODZAJ_WYDARZENIA, src.WYDARZENIE, src.POLA_UZUPELNIONE, SYSDATE) [22001-224]
+2026-12-15 10:09:03.173 [main] INFO  c.agregator.extract.WorldBankClient - [WorldBank] Start pobierania dla krajow=[XX], lata 2005–2006
+2026-12-15 10:09:03.248 [api-http] WARN  c.agregator.extract.WorldBankClient - [WorldBank] Odpowiedz bez danych: not valid
+2026-12-15 10:09:03.249 [api-http] WARN  c.agregator.extract.WorldBankClient - [WorldBank] Odpowiedz bez danych: not valid
+2026-12-15 10:09:03.249 [api-http] WARN  c.agregator.extract.WorldBankClient - [WorldBank] Odpowiedz bez danych: not valid
+2026-12-15 10:09:03.249 [api-http] WARN  c.agregator.extract.WorldBankClient - [WorldBank] Odpowiedz bez danych: not valid
+2026-12-15 10:09:03.249 [api-http] WARN  c.agregator.extract.WorldBankClient - [WorldBank] Odpowiedz bez danych: not valid
+2026-12-15 10:09:03.249 [api-http] WARN  c.agregator.extract.WorldBankClient - [WorldBank] Odpowiedz bez danych: not valid
+2026-12-15 10:09:03.249 [api-http] WARN  c.agregator.extract.WorldBankClient - [WorldBank] Brak danych dla kraju 'XX' – sprawdz kod ISO
+2026-12-15 10:09:03.249 [api-http] INFO  c.agregator.extract.WorldBankClient - [WorldBank] Sparsowano 0 rekordow makro
+2026-12-15 10:09:03.254 [main] INFO  com.agregator.extract.TmdbClient - [TMDB] Start pobierania filmow dla 15 lat, top 10 per rok
+2026-12-15 10:09:03.265 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.265 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.265 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.265 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.283 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.284 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.284 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.284 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.300 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.300 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.300 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.300 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.316 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.316 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.316 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /discover/movie – HTTP 429 dla /discover/movie; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.316 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200600 – HTTP 429 dla /movie/200600; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.332 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200700 – HTTP 429 dla /movie/200700; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.332 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200601 – HTTP 429 dla /movie/200601; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.333 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200800 – HTTP 429 dla /movie/200800; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.333 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200500 – HTTP 429 dla /movie/200500; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.349 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200701 – HTTP 429 dla /movie/200701; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.349 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200801 – HTTP 429 dla /movie/200801; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.349 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200501 – HTTP 429 dla /movie/200501; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.349 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200602 – HTTP 429 dla /movie/200602; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.365 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200802 – HTTP 429 dla /movie/200802; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.365 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200502 – HTTP 429 dla /movie/200502; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.365 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200603 – HTTP 429 dla /movie/200603; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.365 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200803 – HTTP 429 dla /movie/200803; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.381 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200604 – HTTP 429 dla /movie/200604; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.381 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200503 – HTTP 429 dla /movie/200503; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.381 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200702 – HTTP 429 dla /movie/200702; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.381 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200703 – HTTP 429 dla /movie/200703; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.400 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200504 – HTTP 429 dla /movie/200504; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.401 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200704 – HTTP 429 dla /movie/200704; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.401 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200804 – HTTP 429 dla /movie/200804; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.401 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200605 – HTTP 429 dla /movie/200605; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.415 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200505 – HTTP 429 dla /movie/200505; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.416 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200705 – HTTP 429 dla /movie/200705; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.416 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200805 – HTTP 429 dla /movie/200805; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.416 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200606 – HTTP 429 dla /movie/200606; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.431 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200506 – HTTP 429 dla /movie/200506; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.431 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200806 – HTTP 429 dla /movie/200806; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.431 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200706 – HTTP 429 dla /movie/200706; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.431 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200607 – HTTP 429 dla /movie/200607; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.447 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200507 – HTTP 429 dla /movie/200507; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.447 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200608 – HTTP 429 dla /movie/200608; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.447 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200807 – HTTP 429 dla /movie/200807; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.447 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200707 – HTTP 429 dla /movie/200707; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.463 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200609 – HTTP 429 dla /movie/200609; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.463 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200709 – HTTP 429 dla /movie/200709; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.463 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200508 – HTTP 429 dla /movie/200508; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.463 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200708 – HTTP 429 dla /movie/200708; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.471 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2006: sparsowano 10 filmow
+2026-12-15 10:09:03.471 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2007: sparsowano 10 filmow
+2026-12-15 10:09:03.479 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200509 – HTTP 429 dla /movie/200509; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.479 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200808 – HTTP 429 dla /movie/200808; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.479 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200809 – HTTP 429 dla /movie/200809; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.479 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200900 – HTTP 429 dla /movie/200900; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.487 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2008: sparsowano 10 filmow
+2026-12-15 10:09:03.487 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2005: sparsowano 10 filmow
+2026-12-15 10:09:03.494 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200902 – HTTP 429 dla /movie/200902; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.494 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200901 – HTTP 429 dla /movie/200901; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.494 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201000 – HTTP 429 dla /movie/201000; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.494 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200903 – HTTP 429 dla /movie/200903; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.510 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200904 – HTTP 429 dla /movie/200904; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.510 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201100 – HTTP 429 dla /movie/201100; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.510 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200905 – HTTP 429 dla /movie/200905; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.510 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201001 – HTTP 429 dla /movie/201001; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.525 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201101 – HTTP 429 dla /movie/201101; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.525 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201002 – HTTP 429 dla /movie/201002; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.525 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201200 – HTTP 429 dla /movie/201200; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.526 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200906 – HTTP 429 dla /movie/200906; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.540 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201201 – HTTP 429 dla /movie/201201; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.540 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200907 – HTTP 429 dla /movie/200907; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.540 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201102 – HTTP 429 dla /movie/201102; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.540 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201003 – HTTP 429 dla /movie/201003; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.555 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200908 – HTTP 429 dla /movie/200908; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.555 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201202 – HTTP 429 dla /movie/201202; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.555 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201004 – HTTP 429 dla /movie/201004; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.555 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201103 – HTTP 429 dla /movie/201103; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.570 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201005 – HTTP 429 dla /movie/201005; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.570 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201203 – HTTP 429 dla /movie/201203; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.571 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/200909 – HTTP 429 dla /movie/200909; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.571 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201104 – HTTP 429 dla /movie/201104; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.579 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2009: sparsowano 10 filmow
+2026-12-15 10:09:03.586 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201105 – HTTP 429 dla /movie/201105; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.586 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201007 – HTTP 429 dla /movie/201007; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.586 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201006 – HTTP 429 dla /movie/201006; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.586 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201204 – HTTP 429 dla /movie/201204; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.600 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201205 – HTTP 429 dla /movie/201205; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.600 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201106 – HTTP 429 dla /movie/201106; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.602 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201206 – HTTP 429 dla /movie/201206; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.602 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201008 – HTTP 429 dla /movie/201008; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.615 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201009 – HTTP 429 dla /movie/201009; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.615 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201207 – HTTP 429 dla /movie/201207; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.615 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201107 – HTTP 429 dla /movie/201107; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.616 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201108 – HTTP 429 dla /movie/201108; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.624 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2010: sparsowano 10 filmow
+2026-12-15 10:09:03.631 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201109 – HTTP 429 dla /movie/201109; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.631 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201208 – HTTP 429 dla /movie/201208; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.631 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201209 – HTTP 429 dla /movie/201209; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.631 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201400 – HTTP 429 dla /movie/201400; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.640 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2011: sparsowano 10 filmow
+2026-12-15 10:09:03.640 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2012: sparsowano 10 filmow
+2026-12-15 10:09:03.647 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201404 – HTTP 429 dla /movie/201404; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.647 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201401 – HTTP 429 dla /movie/201401; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.647 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201403 – HTTP 429 dla /movie/201403; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.647 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201402 – HTTP 429 dla /movie/201402; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.663 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201406 – HTTP 429 dla /movie/201406; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.663 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201405 – HTTP 429 dla /movie/201405; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.663 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201407 – HTTP 429 dla /movie/201407; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.663 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201408 – HTTP 429 dla /movie/201408; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.678 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201409 – HTTP 429 dla /movie/201409; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.678 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201502 – HTTP 429 dla /movie/201502; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.678 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201500 – HTTP 429 dla /movie/201500; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.679 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201501 – HTTP 429 dla /movie/201501; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.687 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2014: sparsowano 10 filmow
+2026-12-15 10:09:03.693 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201504 – HTTP 429 dla /movie/201504; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.693 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201505 – HTTP 429 dla /movie/201505; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.693 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201503 – HTTP 429 dla /movie/201503; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.694 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201506 – HTTP 429 dla /movie/201506; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.708 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201508 – HTTP 429 dla /movie/201508; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.708 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201300 – HTTP 429 dla /movie/201300; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.709 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201509 – HTTP 429 dla /movie/201509; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.708 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201507 – HTTP 429 dla /movie/201507; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.717 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2015: sparsowano 10 filmow
+2026-12-15 10:09:03.724 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201602 – HTTP 429 dla /movie/201602; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.724 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201601 – HTTP 429 dla /movie/201601; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.724 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201603 – HTTP 429 dla /movie/201603; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.724 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201600 – HTTP 429 dla /movie/201600; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.739 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201604 – HTTP 429 dla /movie/201604; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.739 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201301 – HTTP 429 dla /movie/201301; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.739 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201302 – HTTP 429 dla /movie/201302; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.739 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201605 – HTTP 429 dla /movie/201605; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.754 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201606 – HTTP 429 dla /movie/201606; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.754 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201608 – HTTP 429 dla /movie/201608; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.754 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201303 – HTTP 429 dla /movie/201303; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.755 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201607 – HTTP 429 dla /movie/201607; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.770 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201609 – HTTP 429 dla /movie/201609; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.770 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201305 – HTTP 429 dla /movie/201305; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.770 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201306 – HTTP 429 dla /movie/201306; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.770 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201304 – HTTP 429 dla /movie/201304; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.779 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2016: sparsowano 10 filmow
+2026-12-15 10:09:03.786 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201900 – HTTP 429 dla /movie/201900; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.786 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201307 – HTTP 429 dla /movie/201307; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.786 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201308 – HTTP 429 dla /movie/201308; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.786 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201309 – HTTP 429 dla /movie/201309; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.795 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2013: sparsowano 10 filmow
+2026-12-15 10:09:03.802 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201904 – HTTP 429 dla /movie/201904; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.802 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201901 – HTTP 429 dla /movie/201901; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.802 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201902 – HTTP 429 dla /movie/201902; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.802 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201903 – HTTP 429 dla /movie/201903; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.817 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201908 – HTTP 429 dla /movie/201908; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.817 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201906 – HTTP 429 dla /movie/201906; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.817 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201907 – HTTP 429 dla /movie/201907; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.817 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201905 – HTTP 429 dla /movie/201905; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.832 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201801 – HTTP 429 dla /movie/201801; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.832 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201909 – HTTP 429 dla /movie/201909; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.833 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201800 – HTTP 429 dla /movie/201800; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.833 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201802 – HTTP 429 dla /movie/201802; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.841 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2019: sparsowano 10 filmow
+2026-12-15 10:09:03.848 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201805 – HTTP 429 dla /movie/201805; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.848 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201803 – HTTP 429 dla /movie/201803; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.848 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201804 – HTTP 429 dla /movie/201804; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.848 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201806 – HTTP 429 dla /movie/201806; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.862 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201807 – HTTP 429 dla /movie/201807; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.862 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201808 – HTTP 429 dla /movie/201808; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.862 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201809 – HTTP 429 dla /movie/201809; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.863 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201700 – HTTP 429 dla /movie/201700; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.870 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2018: sparsowano 10 filmow
+2026-12-15 10:09:03.877 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201701 – HTTP 429 dla /movie/201701; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.877 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201703 – HTTP 429 dla /movie/201703; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.877 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201702 – HTTP 429 dla /movie/201702; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.877 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201704 – HTTP 429 dla /movie/201704; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.891 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201707 – HTTP 429 dla /movie/201707; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.892 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201705 – HTTP 429 dla /movie/201705; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.892 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201706 – HTTP 429 dla /movie/201706; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.892 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201708 – HTTP 429 dla /movie/201708; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.907 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/201709 – HTTP 429 dla /movie/201709; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.915 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2017: sparsowano 10 filmow
+2026-12-15 10:09:03.915 [api-http] INFO  com.agregator.extract.TmdbClient - [TMDB] Pobrano lacznie 150 filmow ze wszystkich lat
+2026-12-15 10:09:03.917 [main] INFO  com.agregator.extract.TmdbClient - [TMDB] Start pobierania filmow dla 1 lat, top 10 per rok
+2026-12-15 10:09:03.936 [api-http] WARN  com.agregator.extract.TmdbClient - [TMDB] Film id=202003 nie istnieje – pomijam
+2026-12-15 10:09:03.949 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2020: sparsowano 9 filmow
+2026-12-15 10:09:03.950 [api-http] INFO  com.agregator.extract.TmdbClient - [TMDB] Pobrano lacznie 9 filmow ze wszystkich lat
+2026-12-15 10:09:03.950 [main] INFO  com.agregator.extract.TmdbClient - [TMDB] Start pobierania filmow dla 1 lat, top 10 per rok
+2026-12-15 10:09:03.965 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/202003 – HTTP 503 dla /movie/202003; proba 1/6, czekam 1 ms
+2026-12-15 10:09:03.972 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/202003 – HTTP 503 dla /movie/202003; proba 2/6, czekam 2 ms
+2026-12-15 10:09:03.981 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/202003 – HTTP 503 dla /movie/202003; proba 3/6, czekam 4 ms
+2026-12-15 10:09:03.993 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/202003 – HTTP 503 dla /movie/202003; proba 4/6, czekam 8 ms
+2026-12-15 10:09:04.010 [api-http] DEBUG com.agregator.extract.ApiHttpClient - [HTTP] /movie/202003 – HTTP 503 dla /movie/202003; proba 5/6, czekam 16 ms
+2026-12-15 10:09:04.038 [main] INFO  c.agregator.extract.WorldBankClient - [WorldBank] Start pobierania dla krajow=[POL, US], lata 2005–2006
+2026-12-15 10:09:04.053 [api-http] INFO  c.agregator.extract.WorldBankClient - [WorldBank] Sparsowano 2 rekordow makro
+2026-12-15 10:09:04.065 [api-http] INFO  c.agregator.extract.EurostatClient - [Eurostat] Pobrano 2 rekordow wydatkow gospodarstw
+2026-12-15 10:09:04.067 [main] INFO  com.agregator.extract.TmdbClient - [TMDB] Start pobierania filmow dla 1 lat, top 50 per rok
+2026-12-15 10:09:04.164 [api-http] DEBUG com.agregator.extract.TmdbClient - [TMDB] Rok 2020: sparsowano 50 filmow
+2026-12-15 10:09:04.164 [api-http] INFO  com.agregator.extract.TmdbClient - [TMDB] Pobrano lacznie 50 filmow ze wszystkich lat
+2026-12-15 10:09:04.166 [main] INFO  com.agregator.extract.TmdbClient - [TMDB] Start pobierania filmow dla 1 lat, top 10 per rok
+2026-12-15 10:09:04.177 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 3 rekordow makro...
+2026-12-15 10:09:04.178 [main] WARN  com.agregator.transform.DataCleaner - [Cleaner] Imputacja: PL 2020 inflation -> srednia 2.0000
+2026-12-15 10:09:04.178 [main] WARN  com.agregator.transform.DataCleaner - [Cleaner] PL: brak danych 'unemployment' w calym zakresie – pole pozostaje puste
+2026-12-15 10:09:04.179 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu makro: 3 rekordow
+2026-12-15 10:09:04.179 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 2 rekordow filmowych...
+2026-12-15 10:09:04.180 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Usunieto 1 rekordow filmowych (duplikaty / brak revenue)
+2026-12-15 10:09:04.180 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu filmow: 1 rekordow
+2026-12-15 10:09:04.180 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 2 rekordow filmowych...
+2026-12-15 10:09:04.180 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Usunieto 1 rekordow filmowych (duplikaty / brak revenue)
+2026-12-15 10:09:04.180 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu filmow: 1 rekordow
+2026-12-15 10:09:04.181 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 2 rekordow makro...
+2026-12-15 10:09:04.181 [main] WARN  com.agregator.transform.DataCleaner - [Cleaner] Usunieto 1 outlierow inflacji (> 1000.0%)
+2026-12-15 10:09:04.181 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu makro: 1 rekordow
+2026-12-15 10:09:04.181 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 0 rekordow makro...
+2026-12-15 10:09:04.181 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu makro: 0 rekordow
+2026-12-15 10:09:04.182 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 3 rekordow makro...
+2026-12-15 10:09:04.182 [main] WARN  com.agregator.transform.DataCleaner - [Cleaner] Imputacja: PL 2020 inflation -> srednia 3.0000
+2026-12-15 10:09:04.182 [main] WARN  com.agregator.transform.DataCleaner - [Cleaner] Imputacja: PL 2020 unemployment -> srednia 5.0000
+2026-12-15 10:09:04.182 [main] WARN  com.agregator.transform.DataCleaner - [Cleaner] Imputacja: PL 2020 gdp -> srednia 2.0000
+2026-12-15 10:09:04.182 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu makro: 3 rekordow
+2026-12-15 10:09:04.183 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 2 rekordow filmowych...
+2026-12-15 10:09:04.183 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Usunieto 1 rekordow filmowych (duplikaty / brak revenue)
+2026-12-15 10:09:04.183 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu filmow: 1 rekordow
+2026-12-15 10:09:04.183 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 3 rekordow makro...
+2026-12-15 10:09:04.183 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Usunieto 1 duplikatow makro
+2026-12-15 10:09:04.183 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu makro: 2 rekordow
+2026-12-15 10:09:04.184 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 2 rekordow filmowych...
+2026-12-15 10:09:04.184 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Usunieto 1 rekordow filmowych (duplikaty / brak revenue)
+2026-12-15 10:09:04.184 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu filmow: 1 rekordow
+2026-12-15 10:09:04.185 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Czyszczenie 3 rekordow makro...
+2026-12-15 10:09:04.185 [main] WARN  com.agregator.transform.DataCleaner - [Cleaner] Imputacja: PL 2020 inflation -> srednia 3.0000
+2026-12-15 10:09:04.185 [main] INFO  com.agregator.transform.DataCleaner - [Cleaner] Po czyszczeniu makro: 3 rekordow
+2026-12-15 10:09:04.189 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 2 rekordow
+2026-12-15 10:09:04.190 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 2 rekordow
+2026-12-15 10:09:04.191 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 1 rekordow
+2026-12-15 10:09:04.193 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 10 rekordow
+2026-12-15 10:09:04.195 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 10 rekordow
+2026-12-15 10:09:04.196 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 6 rekordow
+2026-12-15 10:09:04.198 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 10 rekordow
+2026-12-15 10:09:04.199 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 10 rekordow
+2026-12-15 10:09:04.200 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 10 rekordow
+2026-12-15 10:09:04.201 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 10 rekordow
+2026-12-15 10:09:04.202 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 10 rekordow
+2026-12-15 10:09:04.202 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 10 rekordow
+2026-12-15 10:09:04.203 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 10 rekordow
+2026-12-15 10:09:04.204 [main] INFO  c.a.transform.LipstickAnalyzer - [Analyzer] Oceniono 10 rekordow
+2026-12-15 10:09:04.206 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie 1 rekordow makro z 3 filmami...
+2026-12-15 10:09:04.206 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2019: 3 filmow | revenue=1400000000.00 USD | top='Blockbuster'
+2026-12-15 10:09:04.207 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie zakonczone: 1 rekordow AgregatedRecord
+2026-12-15 10:09:04.207 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie 3 rekordow makro z 1 filmami...
+2026-12-15 10:09:04.207 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2020: 1 filmow | revenue=100.00 USD | top='Film'
+2026-12-15 10:09:04.207 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2019
+2026-12-15 10:09:04.207 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie zakonczone: 3 rekordow AgregatedRecord
+2026-12-15 10:09:04.208 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie 3 rekordow makro z 1 filmami...
+2026-12-15 10:09:04.208 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2021
+2026-12-15 10:09:04.208 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2019
+2026-12-15 10:09:04.208 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2020: 1 filmow | revenue=500000000.00 USD | top='Film 2020'
+2026-12-15 10:09:04.208 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie zakonczone: 3 rekordow AgregatedRecord
+2026-12-15 10:09:04.208 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie 0 rekordow makro z 1 filmami...
+2026-12-15 10:09:04.208 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie zakonczone: 0 rekordow AgregatedRecord
+2026-12-15 10:09:04.208 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie 1 rekordow makro z 0 filmami...
+2026-12-15 10:09:04.208 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2023
+2026-12-15 10:09:04.208 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie zakonczone: 1 rekordow AgregatedRecord
+2026-12-15 10:09:04.209 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie 1 rekordow makro z 3 filmami...
+2026-12-15 10:09:04.209 [main] DEBUG com.agregator.transform.DataMerger - [Merger] Rok 2020: 3 filmow | revenue=1000000000.00 USD | top='Film A'
+2026-12-15 10:09:04.209 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie zakonczone: 1 rekordow AgregatedRecord
+2026-12-15 10:09:04.209 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie 1 rekordow makro z 0 filmami...
+2026-12-15 10:09:04.209 [main] WARN  com.agregator.transform.DataMerger - [Merger] Brak danych filmowych dla roku 2022
+2026-12-15 10:09:04.209 [main] INFO  com.agregator.transform.DataMerger - [Merger] Scalanie zakonczone: 1 rekordow AgregatedRecord
