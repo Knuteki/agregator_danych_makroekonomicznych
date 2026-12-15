@@ -15,23 +15,9 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
 
-/**
- * Warstwa Load – eksport danych do pliku CSV przy uzyciu biblioteki OpenCSV.
- *
- * Generuje plik gotowy do analizy w:
- *   - Python (pandas)
- *   - R (read.csv, fileEncoding = "UTF-8-BOM")
- *   - Microsoft Excel / Numbers (UTF-8; polskie ustawienia: csv.format=pl)
- *
- * Naglowki CSV odpowiadaja kolumnom tabeli Oracle EFEKT_SZMINKI_ANALIZA.
- *
- * Etap 4 – warstwa Load.
- */
 public class CsvExporter {
-
     private static final Logger log = LoggerFactory.getLogger(CsvExporter.class);
 
-    /** Naglowki kolumn – kompatybilne z tabel Oracle */
     private static String[] headers(int topN) {
         return new String[]{
         "year",
@@ -86,15 +72,6 @@ public class CsvExporter {
         this.topN = topN;
     }
 
-    /**
-     * Eksportuje liste AgregatedRecord do pliku CSV.
-     *
-     * Format: separator i znak dziesietny wg CsvFormat, cytowanie tylko gdy potrzebne,
-     *         kodowanie UTF-8 (kompatybilne z Excel przez BOM).
-     *
-     * @param records lista rekordow do eksportu
-     * @throws IOException jesli nie mozna zapisac pliku
-     */
     public void exportToCsv(List<AgregatedRecord> records) throws IOException {
         log.info("[CSV] Eksport {} rekordow do pliku: {}", records.size(), outputPath);
 
@@ -120,7 +97,6 @@ public class CsvExporter {
                 CSVWriter.DEFAULT_QUOTE_CHARACTER,
                 CSVWriter.DEFAULT_ESCAPE_CHARACTER,
                 CSVWriter.DEFAULT_LINE_END)) {
-
             out.write('\uFEFF');
             writer.writeNext(headers(topN), false);
 
@@ -134,10 +110,6 @@ public class CsvExporter {
         }
     }
 
-    /**
-     * Konwertuje AgregatedRecord do tablicy Stringow (jeden wiersz CSV).
-     * null-e zamieniane sa na pusty String "".
-     */
     private String[] toRow(AgregatedRecord r) {
         return new String[]{
             safe(r.getYear()),

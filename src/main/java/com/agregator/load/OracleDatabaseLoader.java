@@ -12,34 +12,15 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/**
- * Warstwa Load – zapis danych do bazy Oracle SQL przez JDBC.
- *
- * Strategia zapisu: UPSERT (Oracle MERGE INTO)
- *   – jesli rekord (rok + kraj) juz istnieje, aktualizuje go
- *   – jesli nie istnieje, wstawia nowy wiersz
- *
- * Optymalizacja: Batch Insert (PreparedStatement.addBatch())
- *   – zamiast N pojedynczych INSERT-ow, wykonuje je w paczkach po batchSize
- *   – znaczaco redukuje liczbe round-tripow do bazy danych
- *
- * Tabela docelowa: EFEKT_SZMINKI_ANALIZA (patrz sql/schema.sql)
- *
- * Etap 4 – warstwa Load.
- */
 public class OracleDatabaseLoader {
-
     private static final Logger log = LoggerFactory.getLogger(OracleDatabaseLoader.class);
 
-    /** Kolumna: nazwa, typ CAST (tekst zawsze 4000 – krotszy CAST po cichu obcina) i odczyt z rekordu. */
     private record Column(String name, String type, Function<AgregatedRecord, Object> value) {}
 
-    /** Klucz MERGE. */
     private static final List<Column> KEYS = List.of(
         new Column("ROK", "NUMBER", r -> BigDecimal.valueOf(r.getYear())),
         new Column("KOD_KRAJU", "VARCHAR2(4000)", AgregatedRecord::getCountryCode));
 
-    /** Kolumny danych – jedyne miejsce, ktore trzeba zmienic, dodajac kolumne. */
     private static final List<Column> DATA = List.of(
         new Column("INFLACJA_PROC", "NUMBER", AgregatedRecord::getInflationRate),
         new Column("BEZROBOCIE_PROC", "NUMBER", AgregatedRecord::getUnemploymentRate),
@@ -112,14 +93,6 @@ public class OracleDatabaseLoader {
         this.batchSize = batchSize;
     }
 
-    /**
-     * Zapisuje liste AgregatedRecord do bazy Oracle w trybie UPSERT.
-     * Wykonuje MERGE INTO w paczkach po {@code batchSize} rekordow.
-     *
-     * @param records gotowe rekordy do zapisu
-     * @return laczna liczba zaafektowanych wierszy
-     * @throws RuntimeException jesli wystapi blad JDBC
-     */
     public int loadRecords(List<AgregatedRecord> records) {
         log.info("[DB] Start zapisu {} rekordow do Oracle (batchSize={})",
                 records.size(), batchSize);
@@ -173,10 +146,6 @@ public class OracleDatabaseLoader {
         }
     }
 
-    /**
-     * Sumuje tablice wynikow batch-a.
-     * Statement.SUCCESS_NO_INFO = -2 jest traktowane jako 1 (sukces bez licznika).
-     */
     private int sumCounts(int[] counts) {
         int sum = 0;
         for (int c : counts) {

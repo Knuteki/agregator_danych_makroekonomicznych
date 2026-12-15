@@ -10,9 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
 
-/** Wczytuje liste wydarzen z zasobu events.csv. */
 public final class EventCatalog {
-
     private static final String RESOURCE = "/events.csv";
 
     private EventCatalog() {}

@@ -18,7 +18,6 @@ import static com.agregator.model.LipstickEffect.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class LipstickAnalyzerTest {
-
     private static final int SLOWDOWN_YEAR = 2009;
 
     private static BigDecimal bd(double v) { return BigDecimal.valueOf(v); }
@@ -43,10 +42,6 @@ class LipstickAnalyzerTest {
                 Map.of(SpendingCategory.CARS, cars, SpendingCategory.PERSONAL_CARE, care));
     }
 
-    /**
-     * Lata zwykle od {@code first} do 2008 (kultura +3%, auta +5%, kosmetyki +2%, konsumpcja +2%),
-     * a potem oceniany rok 2009.
-     */
     private static AgregatedRecord analyze(int first, Double consumption, double unemployment,
                                            double cultureGrowth, double carsGrowth, double careGrowth) {
         List<AgregatedRecord> records = new ArrayList<>();

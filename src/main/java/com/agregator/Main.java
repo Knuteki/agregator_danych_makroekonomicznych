@@ -31,30 +31,11 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.stream.IntStream;
 
-/**
- * Punkt wejscia aplikacji ETL Pipeline – "Efekt Szminki".
- *
- * Uzycie z wiersza polecen:
- *   java -jar agregator-makro-filmowy-1.0-SNAPSHOT.jar [--start-year RRRR] [--end-year RRRR]
- *                                                 [--countries PL,DE,US]
- *
- * Przyklad:
- *   java -jar agregator.jar --start-year 2010 --end-year 2024
- *
- * Bez argumentow pobiera dane od 1995 do poprzedniego roku.
- *
- * Konfiguracja: src/main/resources/config.properties
- *
- * Etap 5 – integracja wszystkich warstw + CLI.
- */
 public class Main {
-
     private static final Logger log = LoggerFactory.getLogger(Main.class);
 
-    /** Domyslny poczatek zakresu – obejmuje kryzys 2008–2009 */
     private static final int DEFAULT_START_YEAR = 1995;
 
-    /** Kraje uzywane, gdy brak ich w CLI i w config.properties */
     private static final String DEFAULT_COUNTRIES =
             "AT,BE,BG,CY,CZ,DE,DK,EE,ES,FI,FR,GR,HR,HU,IE,IT,LT,LU,LV,MT,NL,PL,PT,RO,SE,SI,SK,GB,US,WLD";
 
@@ -116,7 +97,6 @@ public class Main {
         try (WorldBankClient worldBankClient = new WorldBankClient(countryCodes, fetchStart, endYear);
              EurostatClient eurostatClient   = new EurostatClient();
              TmdbClient tmdbClient           = new TmdbClient(tmdbApiKey, topNMovies)) {
-
             CompletableFuture<List<MacroIndicator>> macroFuture =
                     worldBankClient.fetchAllIndicatorsAsync();
             CompletableFuture<List<MovieData>> moviesFuture =
@@ -227,10 +207,6 @@ public class Main {
         throw new IllegalArgumentException(key + " musi byc liczba > 0, jest: " + value);
     }
 
-    /**
-     * Wczytuje konfiguracje z pliku config.properties na classpath.
-     * Jesli plik nie istnieje, zwraca pusta Properties (uzywane sa wartosci domyslne).
-     */
     private static Properties loadConfig() {
         Properties props = new Properties();
         try (InputStream is = Main.class.getClassLoader()

@@ -11,32 +11,9 @@ import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * Warstwa Transform – scalanie danych makroekonomicznych z danymi box-office.
- *
- * Algorytm Merge:
- *   Klucz laczenia = year (rok)
- *   Dla kazdego roku z listy MacroIndicator:
- *     - szukamy pasujacych filmow (MovieData) po tym samym roku
- *     - sumujemy ich przychody (totalBoxOfficeUSD)
- *     - wybieramy film z najwyzszym revenue jako topMovieTitle
- *     - tworzymy AgregatedRecord ze wszystkimi danymi
- *
- * Wynik jest sortowany rosnaco po roku i kraju.
- *
- * Etap 3 – warstwa Transform.
- */
 public class DataMerger {
-
     private static final Logger log = LoggerFactory.getLogger(DataMerger.class);
 
-    /**
-     * Laczy wskazniki makroekonomiczne z danymi box-office filmow.
-     *
-     * @param macroIndicators wyczyszczona lista MacroIndicator
-     * @param movies          wyczyszczona lista MovieData
-     * @return lista AgregatedRecord posortowana rosnaco po roku, gotowa do Load
-     */
     public List<AgregatedRecord> merge(List<MacroIndicator> macroIndicators,
                                        List<MovieData> movies) {
         log.info("[Merger] Scalanie {} rekordow makro z {} filmami...",
@@ -101,7 +78,6 @@ public class DataMerger {
                 top.get().getRevenueUSD().setScale(2, RoundingMode.HALF_UP));
     }
 
-    /** Zaokragla do 4 miejsc – jak kolumny NUMBER(10,4) w Oracle. */
     private static BigDecimal round(BigDecimal value) {
         return value != null ? value.setScale(4, RoundingMode.HALF_UP) : null;
     }

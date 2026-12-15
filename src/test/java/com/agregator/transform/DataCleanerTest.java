@@ -12,21 +12,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Testy jednostkowe (JUnit 5) dla klasy DataCleaner.
- *
- * Testowane scenariusze:
- *   - usuwanie duplikatow wskaznikow makro
- *   - imputacja brakujacej inflacji srednia
- *   - usuniecie outlierow inflacji > 1000%
- *   - usuwanie filmow z zerowym/null revenue
- *   - usuwanie duplikatow filmow
- *
- * Etap 5 – testy jednostkowe warstwy Transform.
- */
 @DisplayName("DataCleaner – testy jednostkowe")
 class DataCleanerTest {
-
     private DataCleaner cleaner;
 
     @BeforeEach

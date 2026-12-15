@@ -16,20 +16,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 
-/**
- * Klient HTTP do World Bank Open Data API v2.
- * Pobiera wskazniki makroekonomiczne (inflacja, bezrobocie, PKB) dla listy krajow.
- *
- * Dokumentacja API: https://datahelpdesk.worldbank.org/knowledgebase/articles/889392
- *
- * Jedno zapytanie na wskaznik obejmuje wszystkie kraje i caly zakres lat:
- *   https://api.worldbank.org/v2/country/PL;US/indicator/FP.CPI.TOTL.ZG?format=json&date=2010:2024
- *
- * Format odpowiedzi JSON:
- *   [ { metadane }, [ { country: {id: "PL"}, date: "2023", value: 11.5 }, ... ] ]
- */
 public class WorldBankClient implements AutoCloseable {
-
     private static final Logger log = LoggerFactory.getLogger(WorldBankClient.class);
 
     private static final String INDICATOR_INFLATION    = "FP.CPI.TOTL.ZG";
@@ -63,12 +50,6 @@ public class WorldBankClient implements AutoCloseable {
         this.http = http;
     }
 
-    /**
-     * Pobiera wszystkie wskazniki rownolegle. Future konczy sie wyjatkiem, jesli
-     * ktoregos wskaznika nie udalo sie pobrac.
-     *
-     * @return rekordy posortowane po kraju i roku; kod kraju pochodzi z odpowiedzi API
-     */
     public CompletableFuture<List<MacroIndicator>> fetchAllIndicatorsAsync() {
         log.info("[WorldBank] Start pobierania dla krajow={}, lata {}–{}",
                 countryCodes, startYear, endYear);
@@ -104,7 +85,6 @@ public class WorldBankClient implements AutoCloseable {
         });
     }
 
-    /** Indeks CPI USA (2010 = 100) wg roku – do przeliczania kwot w USD na ceny stale. */
     public CompletableFuture<Map<Integer, BigDecimal>> fetchUsCpiAsync() {
         return fetchIndicatorAsync(INDICATOR_CPI_INDEX, "US").thenApply(root -> {
             Map<Integer, BigDecimal> cpi = new HashMap<>();
@@ -128,7 +108,6 @@ public class WorldBankClient implements AutoCloseable {
                 startYear, endYear, PER_PAGE));
     }
 
-    /** Dopisuje wartosci jednego wskaznika do rekordow o kluczu kraj + rok. */
     private void collect(JsonNode root, Map<String, MacroIndicator> records,
                          Set<String> returnedCodes,
                          BiConsumer<MacroIndicator, BigDecimal> setter) {

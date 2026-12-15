@@ -15,9 +15,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** MERGE na H2 w trybie Oracle, na tabeli z prawdziwego sql/schema.sql. */
 class OracleDatabaseLoaderTest {
-
     private static final String URL = "jdbc:h2:mem:etl;MODE=Oracle;DB_CLOSE_DELAY=-1";
 
     @Test

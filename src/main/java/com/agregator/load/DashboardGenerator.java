@@ -17,15 +17,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
-/**
- * Generuje samodzielny dashboard HTML (jeden plik, bez bibliotek z internetu)
- * z wykresami wszystkich wskaznikow.
- *
- * Szablon: src/main/resources/dashboard/template.html; dane trafiaja do niego
- * jako JSON w miejsce znacznika __DATA__.
- */
 public class DashboardGenerator {
-
     private static final String TEMPLATE = "/dashboard/template.html";
     private static final String PLACEHOLDER = "__DATA__";
 

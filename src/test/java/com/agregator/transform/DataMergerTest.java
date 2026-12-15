@@ -14,21 +14,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Testy jednostkowe (JUnit 5) dla klasy DataMerger.
- *
- * Testowane scenariusze:
- *   - sumowanie przychodow filmow dla danego roku
- *   - wybor top-film (najwyzszy revenue)
- *   - obsluga braku filmow dla roku (N/A)
- *   - sortowanie wynikow rosnaco po roku
- *   - poprawne przepisanie wskaznikow makro
- *
- * Etap 5 – testy jednostkowe warstwy Transform.
- */
 @DisplayName("DataMerger – testy jednostkowe")
 class DataMergerTest {
-
     private DataMerger merger;
 
     @BeforeEach

@@ -3,14 +3,7 @@ package com.agregator.model;
 import java.math.BigDecimal;
 import java.util.Objects;
 
-/**
- * Reprezentuje dane o filmie pobrane z TMDB API (The Movie Database).
- * Zawiera roczne przychody box-office w USD oraz metadane produkcji.
- *
- * Endpoint TMDB: GET /discover/movie?sort_by=revenue.desc&primary_release_year=YYYY
- */
 public class MovieData {
-
     private Integer year;
     private String title;
     private BigDecimal revenueUSD;

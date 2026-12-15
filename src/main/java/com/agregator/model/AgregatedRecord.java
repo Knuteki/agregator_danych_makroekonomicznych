@@ -8,17 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-/**
- * Zunifikowany rekord danych – wynik polaczenia (Merge) wskaznikow makro
- * i danych box-office dla danego roku i kraju.
- *
- * Jest to glowna encja zapisywana do tabeli Oracle SQL
- * EFEKT_SZMINKI_ANALIZA oraz do pliku CSV.
- *
- * Etap 1 – Inicjalizacja modelu danych.
- */
 public class AgregatedRecord {
-
     private Long id;
     private Integer year;
     private String countryCode;

@@ -15,34 +15,11 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/**
- * Warstwa Transform – czyszczenie i standaryzacja danych przed scalaniem.
- *
- * Operacje wykonywane na danych makro (MacroIndicator):
- *   1. Usuwanie duplikatow (distinct by year + countryCode)
- *   2. Usuwanie oczywistych outlierow inflacji (> 1000% = hiperinflacja)
- *   3. Uzupelnianie brakujacych wartosci (null) srednia danego kraju
- *
- * Operacje wykonywane na danych filmowych (MovieData):
- *   1. Usuwanie duplikatow (distinct by tmdbId)
- *   2. Usuwanie filmow z zerowym lub null revenue
- *   3. Usuwanie filmow bez tytulu
- *
- * Etap 3 – warstwa Transform.
- */
 public class DataCleaner {
-
     private static final Logger log = LoggerFactory.getLogger(DataCleaner.class);
 
-    /** Prog outlierow dla inflacji – powyzej tej wartosci to hiperinflacja */
     static final double INFLATION_OUTLIER_THRESHOLD = 1000.0;
 
-    /**
-     * Czysci i standaryzuje liste wskaznikow makroekonomicznych.
-     *
-     * @param indicators surowa lista z API (moze zawierac duplikaty i null-e)
-     * @return wyczyszczona lista gotowa do Merge
-     */
     public List<MacroIndicator> cleanMacroIndicators(List<MacroIndicator> indicators) {
         log.info("[Cleaner] Czyszczenie {} rekordow makro...", indicators.size());
 
@@ -70,12 +47,6 @@ public class DataCleaner {
         return clipped;
     }
 
-    /**
-     * Uzupelnia null-e w polach inflacji / bezrobocia / PKB srednia danego kraju.
-     * Kraje liczone sa osobno, aby np. inflacja Turcji nie trafila do Polski.
-     * Jesli kraj nie ma ani jednej wartosci wskaznika, pole pozostaje null.
-     * Metoda modyfikuje obiekty in-place.
-     */
     private void imputeMacroNulls(List<MacroIndicator> indicators) {
         Map<String, List<MacroIndicator>> byCountry = indicators.stream()
                 .collect(Collectors.groupingBy(m -> String.valueOf(m.getCountryCode())));
@@ -112,7 +83,6 @@ public class DataCleaner {
         }
     }
 
-    /** @return srednia z wartosci nie-null albo null, jesli takich nie ma */
     private BigDecimal computeAverage(List<MacroIndicator> indicators,
                                       Function<MacroIndicator, BigDecimal> getter) {
         List<BigDecimal> values = indicators.stream()
@@ -125,12 +95,6 @@ public class DataCleaner {
         return sum.divide(BigDecimal.valueOf(values.size()), 4, RoundingMode.HALF_UP);
     }
 
-    /**
-     * Czysci i standaryzuje liste danych filmowych.
-     *
-     * @param movies surowa lista z TMDB API
-     * @return wyczyszczona lista gotowa do Merge
-     */
     public List<MovieData> cleanMovies(List<MovieData> movies) {
         log.info("[Cleaner] Czyszczenie {} rekordow filmowych...", movies.size());
 

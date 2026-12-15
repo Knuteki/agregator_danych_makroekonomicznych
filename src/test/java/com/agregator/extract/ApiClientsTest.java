@@ -22,9 +22,7 @@ import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Klienci API na lokalnym serwerze HTTP (bez internetu). */
 class ApiClientsTest {
-
     private record Reply(int status, String body) {}
 
     private HttpServer server;

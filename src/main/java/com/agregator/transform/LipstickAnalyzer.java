@@ -23,37 +23,13 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/**
- * Wylicza wskazniki potrzebne do oceny efektu szminki i sama ocene.
- *
- * Spowolnienie: spadek realnej konsumpcji na osobe LUB realnego PKB na osobe
- * LUB wzrost bezrobocia o co najmniej 0,5 pkt proc.
- *
- * Oceniane wydatki na "male przyjemnosci":
- *   kraj  – realne wydatki na uslugi kulturalne na osobe (Eurostat),
- *   swiat – realny box-office top N na osobe (TMDB), bo jest on globalny.
- *
- * Wzrost porownywany jest ze zwyklym tempem tego samego kraju: mediana z lat bez
- * spowolnienia i bez pandemii (co najmniej {@value #MIN_NORMAL_YEARS} takich lat).
- * Tak samo liczone sa odchylenia dla kategorii z {@link SpendingCategory}.
- *
- * Lata sa oznaczane wydarzeniami z events.csv. Wojna na terenie kraju wylacza rok z oceny
- * i ze zwyklego tempa; pozostale wydarzenia sluza tylko do porownania wynikow.
- *
- * Wynik pokazuje wspolwystepowanie zjawisk, a nie zwiazek przyczynowy.
- */
 public class LipstickAnalyzer {
-
     private static final Logger log = LoggerFactory.getLogger(LipstickAnalyzer.class);
 
     static final String WORLD = "WLD";
     static final int MIN_NORMAL_YEARS = 5;
     static final BigDecimal UNEMPLOYMENT_RISE = new BigDecimal("0.5");
 
-    /**
-     * Lata zaklocone zamknieciem kin. 2022 tez: wzrost liczony do zanizonego 2021
-     * jest odbiciem po lockdownach.
-     */
     static final Set<Integer> PANDEMIC_YEARS = Set.of(2020, 2021, 2022);
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
@@ -70,12 +46,6 @@ public class LipstickAnalyzer {
         this.events = events;
     }
 
-    /**
-     * Uzupelnia rekordy in-place. Lista powinna zawierac takze rok poprzedzajacy zakres,
-     * inaczej pierwszy rok nie bedzie mial zmian rok do roku.
-     *
-     * @param usCpi indeks CPI USA (2010 = 100) wg roku – deflator kwot w USD
-     */
     public void analyze(List<AgregatedRecord> records, List<HouseholdSpending> spending,
                         Map<Integer, BigDecimal> usCpi) {
         Map<String, HouseholdSpending> spendingByKey = new HashMap<>();
@@ -117,7 +87,6 @@ public class LipstickAnalyzer {
         log.info("[Analyzer] Oceniono {} rekordow", records.size());
     }
 
-    /** Przy kilku wydarzeniach nazwy sa laczone, a wojna w kraju ma pierwszenstwo. */
     private void tagEvent(AgregatedRecord r) {
         List<EconomicEvent> matching = events.stream()
                 .filter(e -> e.applies(r.getCountryCode(), r.getYear()))
@@ -152,7 +121,6 @@ public class LipstickAnalyzer {
         }
     }
 
-    /** Liczy zwykle tempo i odchylenia dla wszystkich lat jednego kraju, potem ocenia kazdy rok. */
     private void assessCountrySeries(List<AgregatedRecord> series) {
         List<AgregatedRecord> normal = series.stream()
                 .filter(r -> Boolean.FALSE.equals(r.getEconomicSlowdown())
@@ -188,7 +156,6 @@ public class LipstickAnalyzer {
                 .map(c -> r.getCategoryExcess().get(c));
     }
 
-    /** @return null, gdy dane nie wystarczaja do rozstrzygniecia */
     static Boolean slowdown(AgregatedRecord r) {
         BigDecimal consumption = r.getConsumptionPerCapitaGrowth();
         BigDecimal gdp = r.getGdpPerCapitaGrowth();
@@ -217,7 +184,6 @@ public class LipstickAnalyzer {
         return minus(r.getAssessedGrowthPct(), r.getConsumptionPerCapitaGrowth());
     }
 
-    /** Mediana z lat zwyklych; null, gdy jest ich za malo. */
     private static BigDecimal usual(List<AgregatedRecord> normal, Function<AgregatedRecord, BigDecimal> value) {
         List<BigDecimal> values = new ArrayList<>(normal.stream().map(value).filter(Objects::nonNull).toList());
         if (values.size() < MIN_NORMAL_YEARS) return null;

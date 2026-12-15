@@ -17,16 +17,7 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * Wspolny klient HTTP obu API: ogranicza liczbe rownoleglych zapytan (staly rozmiar puli)
- * i ponawia bledy przejsciowe (siec, HTTP 429, HTTP 5xx).
- *
- * Zapytanie, ktorego nie udalo sie wykonac, konczy sie wyjatkiem – nigdy pusta odpowiedzia,
- * ktora w wynikach wygladalaby jak prawdziwe "0".
- * W logach i wyjatkach nie ma parametrow URL, bo zawieraja klucz API.
- */
 class ApiHttpClient implements AutoCloseable {
-
     private static final Logger log = LoggerFactory.getLogger(ApiHttpClient.class);
 
     private static final int  MAX_ATTEMPTS = 6;
@@ -123,7 +114,6 @@ class ApiHttpClient implements AutoCloseable {
         executor.shutdownNow();
     }
 
-    /** Odpowiedz HTTP z kodem innym niz 200. */
     static class HttpStatusException extends IOException {
         final int status;
 
