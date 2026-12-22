@@ -5,6 +5,20 @@
 
 ---
 
+## Gotowy dashboard (bez kluczy i bazy)
+
+Wynik programu można obejrzeć bez uruchamiania czegokolwiek i bez żadnych kluczy: plik
+[`docs/dashboard.html`](docs/dashboard.html) to dashboard wygenerowany 22.12.2026 z danych World Bank, Eurostatu i OECD.
+Jest to jeden plik HTML, który działa offline. Pobierz go i otwórz w przeglądarce.
+
+Po włączeniu GitHub Pages (Settings → Pages → branch `master`, folder `/docs`) dashboard otwiera się też bezpośrednio:
+https://knuteki.github.io/agregator_danych_makroekonomicznych/dashboard.html
+
+Ten dashboard nie zawiera danych o filmach (box office z TMDB), bo do ich pobrania potrzebny jest klucz API.
+Własny, pełny dashboard powstaje po uruchomieniu programu z kluczem, patrz niżej.
+
+---
+
 ## Hipoteza badawcza
 
 W okresach spowolnienia gospodarczego konsumenci rezygnują z dużych zakupów,
