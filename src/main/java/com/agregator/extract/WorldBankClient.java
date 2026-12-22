@@ -27,6 +27,7 @@ public class WorldBankClient implements AutoCloseable {
     private static final String INDICATOR_CONSUMPTION  = "NE.CON.PRVT.PC.KD.ZG";
     private static final String INDICATOR_POPULATION   = "SP.POP.TOTL";
     private static final String INDICATOR_CPI_INDEX    = "FP.CPI.TOTL";
+    private static final String INDICATOR_CONSUMPTION_USD = "NE.CON.PRVT.CD";
 
     private static final String BASE_URL = "https://api.worldbank.org/v2";
     private static final int PER_PAGE = 20_000;
@@ -95,6 +96,25 @@ public class WorldBankClient implements AutoCloseable {
             }
             return cpi;
         });
+    }
+
+    public CompletableFuture<Map<String, BigDecimal>> fetchHouseholdConsumptionUsdAsync() {
+        return fetchIndicatorAsync(INDICATOR_CONSUMPTION_USD).thenApply(root -> {
+            Map<String, BigDecimal> weights = new HashMap<>();
+            if (root.size() < 2) return weights;
+            for (JsonNode entry : root.get(1)) {
+                int year = entry.path("date").asInt(0);
+                String iso2 = iso2(entry);
+                if (year != 0 && !iso2.isEmpty() && entry.path("value").isNumber()) {
+                    weights.put(iso2 + "|" + year, entry.path("value").decimalValue());
+                }
+            }
+            return weights;
+        });
+    }
+
+    private static String iso2(JsonNode entry) {
+        return "WLD".equals(entry.path("countryiso3code").asText("")) ? "WLD" : entry.path("country").path("id").asText("");
     }
 
     private CompletableFuture<JsonNode> fetchIndicatorAsync(String indicatorCode) {

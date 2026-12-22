@@ -1,6 +1,7 @@
 package com.agregator;
 
 import com.agregator.extract.EurostatClient;
+import com.agregator.extract.OecdClient;
 import com.agregator.extract.TmdbClient;
 import com.agregator.extract.WorldBankClient;
 import com.agregator.load.CsvExporter;
@@ -14,6 +15,7 @@ import com.agregator.model.MovieData;
 import com.agregator.transform.DataCleaner;
 import com.agregator.transform.DataMerger;
 import com.agregator.transform.LipstickAnalyzer;
+import com.agregator.transform.WorldAggregator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -27,9 +29,11 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Scanner;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 public class Main {
     private static final Logger log = LoggerFactory.getLogger(Main.class);
@@ -93,9 +97,11 @@ public class Main {
         List<MovieData>      rawMovies;
         List<HouseholdSpending> culture;
         Map<Integer, BigDecimal> usCpi;
+        Map<String, BigDecimal> consumptionWeights;
 
         try (WorldBankClient worldBankClient = new WorldBankClient(countryCodes, fetchStart, endYear);
              EurostatClient eurostatClient   = new EurostatClient();
+             OecdClient oecdClient           = new OecdClient();
              TmdbClient tmdbClient           = new TmdbClient(tmdbApiKey, topNMovies)) {
             CompletableFuture<List<MacroIndicator>> macroFuture =
                     worldBankClient.fetchAllIndicatorsAsync();
@@ -103,14 +109,19 @@ public class Main {
                     tmdbClient.fetchMoviesForYearsAsync(years);
 
             CompletableFuture<Map<Integer, BigDecimal>> cpiFuture = worldBankClient.fetchUsCpiAsync();
-            CompletableFuture<List<HouseholdSpending>> cultureFuture = macroFuture.thenCompose(macro ->
-                    eurostatClient.fetchAsync(
-                            macro.stream().map(MacroIndicator::getCountryCode).distinct().toList(),
-                            fetchStart, endYear));
+            CompletableFuture<Map<String, BigDecimal>> weightsFuture = worldBankClient.fetchHouseholdConsumptionUsdAsync();
+            CompletableFuture<List<HouseholdSpending>> cultureFuture = macroFuture.thenCompose(macro -> {
+                List<String> codes = macro.stream().map(MacroIndicator::getCountryCode).distinct().toList();
+                CompletableFuture<List<HouseholdSpending>> eurostat = eurostatClient.fetchAsync(
+                        codes.stream().filter(c -> !OecdClient.covers(c)).toList(), fetchStart, endYear);
+                CompletableFuture<List<HouseholdSpending>> oecd = oecdClient.fetchAsync(codes, fetchStart, endYear);
+                return eurostat.thenCombine(oecd, (a, b) -> Stream.concat(a.stream(), b.stream()).toList());
+            });
 
             rawMacro  = macroFuture.join();
             culture   = cultureFuture.join();
             usCpi     = cpiFuture.join();
+            consumptionWeights = weightsFuture.join();
             rawMovies = moviesFuture.join();
         } catch (CompletionException e) {
             String message = e.getCause() != null ? e.getCause().getMessage() : e.getMessage();
@@ -134,8 +145,10 @@ public class Main {
 
         DataMerger merger               = new DataMerger();
         List<AgregatedRecord> all       = merger.merge(cleanMacro, cleanMovies);
-        new LipstickAnalyzer().analyze(all, culture, usCpi);
-        List<AgregatedRecord> merged    = all.stream()
+        LipstickAnalyzer analyzer       = new LipstickAnalyzer();
+        analyzer.analyze(all, culture, usCpi);
+        List<AgregatedRecord> world     = new WorldAggregator(analyzer).aggregate(all, consumptionWeights);
+        List<AgregatedRecord> merged    = Stream.concat(all.stream(), world.stream())
                 .filter(r -> r.getYear() >= startYear)
                 .toList();
         log.info("[TRANSFORM] Scalono {} rekordow AgregatedRecord", merged.size());
@@ -186,10 +199,11 @@ public class Main {
 
         if (failed) {
             log.error("Pipeline zakonczony z bledami zapisu (patrz wyzej).");
-            return 1;
+        } else {
+            printSummary(merged, csvPath);
         }
-        printSummary(merged, csvPath);
-        return 0;
+        new ConsoleMenu(new Scanner(System.in), System.out).run(merged);
+        return failed ? 1 : 0;
     }
 
     private static String secret(Properties cfg, String env, String key, String fallback) {

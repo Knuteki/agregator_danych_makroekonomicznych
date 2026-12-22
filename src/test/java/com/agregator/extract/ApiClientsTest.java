@@ -172,6 +172,59 @@ class ApiClientsTest {
         }
     }
 
+    private static final String OECD_HEADER =
+            "DATAFLOW,REF_AREA,EXPENDITURE,UNIT_MEASURE,PRICE_BASE,TIME_PERIOD,OBS_VALUE,UNIT_MULT,CURRENCY\n";
+
+    @Test
+    void parsesOecdCsvForBritainAndUnitedStates() {
+        handler = uri -> {
+            assertTrue(uri.contains("A.GBR+USA.S14") && uri.contains("DF_TABLE5_T501") && uri.contains("format=csvfile"), uri);
+            return new Reply(200, OECD_HEADER
+                    + "X,GBR,CP094,XDC,V,2008,100,6,GBP\n"
+                    + "X,GBR,CP094,XDC,LR,2008,90,6,_Z\n"
+                    + "X,GBR,_T,XDC,V,2008,1000,6,GBP\n"
+                    + "X,GBR,CP071,XDC,LR,2008,50,6,_Z\n"
+                    + "X,USA,CP094,XDC,V,2009,2,9,USD\n"
+                    + "X,USA,CP094,XDC,LR,2009,,6,_Z\n");
+        };
+        try (OecdClient c = new OecdClient(url, new ApiHttpClient(1, 1))) {
+            var r = c.fetchAsync(List.of("GB", "US", "PL"), 2008, 2009).join();
+            assertEquals(2, r.size());
+            var gb = r.get(0);
+            assertEquals("GB", gb.countryCode());
+            assertEquals(2008, gb.year());
+            assertEquals(100, gb.nominal().intValue());
+            assertEquals(90, gb.real().intValue());
+            assertEquals(1000, gb.totalNominal().intValue());
+            assertEquals(50, gb.otherReal().get(com.agregator.model.SpendingCategory.CARS).intValue());
+            assertEquals("GBP", gb.currency());
+            assertTrue(gb.fromOecd() && !gb.inEuro());
+            assertEquals(2000, r.get(1).nominal().intValue(), "mnoznik 10^9 przeliczony na miliony");
+            assertNull(r.get(1).real());
+        }
+    }
+
+    @Test
+    void oecdWithoutCoveredCountriesMakesNoRequest() {
+        handler = uri -> new Reply(500, "nie powinno byc wywolane");
+        try (OecdClient c = new OecdClient(url, new ApiHttpClient(1, 1))) {
+            assertTrue(c.fetchAsync(List.of("PL", "DE"), 2008, 2009).join().isEmpty());
+            assertEquals(0, total.get());
+        }
+    }
+
+    @Test
+    void oecdNoRecordsIsEmptyButServerErrorFails() {
+        handler = uri -> new Reply(404, "NoRecordsFound");
+        try (OecdClient c = new OecdClient(url, new ApiHttpClient(1, 1))) {
+            assertTrue(c.fetchAsync(List.of("GB"), 2008, 2009).join().isEmpty());
+        }
+        handler = uri -> new Reply(400, "zle zapytanie");
+        try (OecdClient c = new OecdClient(url, new ApiHttpClient(1, 1))) {
+            assertThrows(CompletionException.class, () -> c.fetchAsync(List.of("GB"), 2008, 2009).join());
+        }
+    }
+
     private static String dim(String name, String... codes) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < codes.length; i++) {

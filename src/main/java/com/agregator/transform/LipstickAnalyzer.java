@@ -57,8 +57,13 @@ public class LipstickAnalyzer {
         for (AgregatedRecord r : records) {
             HouseholdSpending c = spendingByKey.get(key(r.getCountryCode(), r.getYear()));
             if (c != null) {
-                r.setCulturePerCapitaEUR(perCapita(c.nominal(), r.getPopulation()));
-                r.setCultureRealPerCapitaEUR(perCapita(c.real(), r.getPopulation()));
+                BigDecimal realLevel = perCapita(c.real(), r.getPopulation());
+                r.setCultureRealLevel(realLevel);
+                if (c.inEuro()) {
+                    r.setCulturePerCapitaEUR(perCapita(c.nominal(), r.getPopulation()));
+                    r.setCultureRealPerCapitaEUR(realLevel);
+                }
+                r.setLipstickBasis(c.fromOecd() ? "REKREACJA_OECD" : "KULTURA_KRAJ");
                 r.setCultureSharePct(percent(c.nominal(), c.totalNominal()));
                 c.otherReal().forEach((category, millions) -> {
                     BigDecimal value = perCapita(millions, r.getPopulation());
@@ -75,16 +80,26 @@ public class LipstickAnalyzer {
         for (AgregatedRecord r : records) {
             AgregatedRecord prev = byKey.get(key(r.getCountryCode(), r.getYear() - 1));
             if (prev != null) addChanges(r, prev);
-            r.setPandemicYear(PANDEMIC_YEARS.contains(r.getYear()));
-            tagEvent(r);
-            r.setEconomicSlowdown(slowdown(r));
-            r.setLipstickBasis(WORLD.equals(r.getCountryCode()) ? "BOX_OFFICE_SWIAT" : "KULTURA_KRAJ");
+            classify(r);
+            if (WORLD.equals(r.getCountryCode())) r.setLipstickBasis("BOX_OFFICE_SWIAT");
+            else if (r.getLipstickBasis() == null) r.setLipstickBasis("KULTURA_KRAJ");
         }
 
         records.stream()
                 .collect(Collectors.groupingBy(AgregatedRecord::getCountryCode))
                 .values().forEach(this::assessCountrySeries);
         log.info("[Analyzer] Oceniono {} rekordow", records.size());
+    }
+
+    public void assessAggregate(List<AgregatedRecord> series) {
+        series.forEach(this::classify);
+        assessCountrySeries(series);
+    }
+
+    private void classify(AgregatedRecord r) {
+        r.setPandemicYear(PANDEMIC_YEARS.contains(r.getYear()));
+        tagEvent(r);
+        r.setEconomicSlowdown(slowdown(r));
     }
 
     private void tagEvent(AgregatedRecord r) {
@@ -102,7 +117,7 @@ public class LipstickAnalyzer {
                 && !prev.getImputedFields().contains("unemployment")) {
             r.setUnemploymentChange(minus(r.getUnemploymentRate(), prev.getUnemploymentRate()));
         }
-        r.setCultureRealGrowthPct(growth(r.getCultureRealPerCapitaEUR(), prev.getCultureRealPerCapitaEUR()));
+        r.setCultureRealGrowthPct(growth(r.getCultureRealLevel(), prev.getCultureRealLevel()));
         r.setCultureShareChange(minus(r.getCultureSharePct(), prev.getCultureSharePct()));
         r.getCategoryRealPerCapita().forEach((category, value) -> {
             BigDecimal change = growth(value, prev.getCategoryRealPerCapita().get(category));
@@ -161,10 +176,20 @@ public class LipstickAnalyzer {
         BigDecimal gdp = r.getGdpPerCapitaGrowth();
         BigDecimal unemployment = r.getUnemploymentChange();
 
-        if (consumption != null && consumption.signum() < 0) return true;
-        if (gdp != null && gdp.signum() < 0) return true;
-        if (unemployment != null && unemployment.compareTo(UNEMPLOYMENT_RISE) >= 0) return true;
-        return consumption != null && gdp != null && unemployment != null ? false : null;
+        Boolean consumptionFell = consumption == null ? null : consumption.signum() < 0;
+        Boolean gdpFell = gdp == null ? null : gdp.signum() < 0;
+        Boolean unemploymentRose = unemployment == null ? null : unemployment.compareTo(UNEMPLOYMENT_RISE) >= 0;
+        return or(consumptionFell, and(gdpFell, unemploymentRose));
+    }
+
+    private static Boolean and(Boolean a, Boolean b) {
+        if (Boolean.FALSE.equals(a) || Boolean.FALSE.equals(b)) return false;
+        return a == null || b == null ? null : true;
+    }
+
+    private static Boolean or(Boolean a, Boolean b) {
+        if (Boolean.TRUE.equals(a) || Boolean.TRUE.equals(b)) return true;
+        return a == null || b == null ? null : false;
     }
 
     private LipstickEffect assess(AgregatedRecord r) {
@@ -172,12 +197,10 @@ public class LipstickAnalyzer {
         if (Boolean.TRUE.equals(r.getPandemicYear()))  return LipstickEffect.PANDEMIA;
         if (Boolean.FALSE.equals(r.getEconomicSlowdown())) return LipstickEffect.BRAK_SPOWOLNIENIA;
         BigDecimal growth = r.getAssessedGrowthPct();
-        BigDecimal excess = r.getExcessGrowthPp();
-        if (r.getEconomicSlowdown() == null || growth == null || excess == null) return LipstickEffect.BRAK_DANYCH;
-        if (growth.signum() > 0 && excess.signum() > 0) return LipstickEffect.TAK;
         BigDecimal relative = r.getRelativeExcessPp();
-        if (relative == null) return LipstickEffect.BRAK_DANYCH;
-        return relative.signum() > 0 ? LipstickEffect.CZESCIOWY : LipstickEffect.NIE;
+        if (r.getEconomicSlowdown() == null || growth == null || relative == null) return LipstickEffect.BRAK_DANYCH;
+        if (relative.signum() <= 0) return LipstickEffect.NIE;
+        return growth.signum() > 0 ? LipstickEffect.TAK : LipstickEffect.CZESCIOWY;
     }
 
     private static BigDecimal gapToConsumption(AgregatedRecord r) {

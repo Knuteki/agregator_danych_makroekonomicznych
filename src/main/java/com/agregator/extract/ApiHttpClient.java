@@ -44,6 +44,16 @@ class ApiHttpClient implements AutoCloseable {
     }
 
     CompletableFuture<JsonNode> getJson(String url) {
+        return getText(url).thenApply(body -> {
+            try {
+                return objectMapper.readTree(body);
+            } catch (IOException e) {
+                throw new CompletionException(e);
+            }
+        });
+    }
+
+    CompletableFuture<String> getText(String url) {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 return getWithRetry(URI.create(url));
@@ -56,7 +66,7 @@ class ApiHttpClient implements AutoCloseable {
         }, executor);
     }
 
-    private JsonNode getWithRetry(URI uri) throws IOException, InterruptedException {
+    private String getWithRetry(URI uri) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(uri)
                 .timeout(Duration.ofSeconds(30))
                 .GET()
@@ -70,7 +80,7 @@ class ApiHttpClient implements AutoCloseable {
                         httpClient.send(request, HttpResponse.BodyHandlers.ofString());
                 int status = response.statusCode();
                 if (status == 200) {
-                    return objectMapper.readTree(response.body());
+                    return response.body();
                 }
                 error = new HttpStatusException(status, uri.getPath());
                 if (status != 429 && status < 500) {

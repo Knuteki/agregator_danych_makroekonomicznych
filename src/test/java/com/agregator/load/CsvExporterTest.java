@@ -38,11 +38,11 @@ class CsvExporterTest {
 
         List<String> lines = Files.readAllLines(csv);
         assertTrue(lines.get(0).endsWith(
-                ";event_type;event_name;imputed_fields;created_at"));
+                ";world_coverage_pct;event_type;event_name;imputed_fields;created_at"));
         assertTrue(lines.get(0).contains(";lipstick_basis;lipstick_effect;assessed_growth_pct;"));
         assertTrue(lines.get(0).contains(
                 ";top3_box_office_usd;movies_count;top_movie_title;top_movie_revenue_usd;"));
-        assertEquals(38, lines.get(0).split(";").length);
+        assertEquals(39, lines.get(0).split(";").length);
         assertTrue(lines.get(1).startsWith("2020;PL;3,5;;;30,00;3;\"A; B, C\";20,50;"), lines.get(1));
         assertThrows(IllegalArgumentException.class, () -> CsvFormat.parse("xx"));
     }

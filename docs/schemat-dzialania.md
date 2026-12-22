@@ -22,7 +22,7 @@ flowchart TD
     TM2[/"Pobranie szczegółów<br>każdego filmu: tytuł<br>i przychód w USD"/]
     WTM["Czekanie na<br>odpowiedź serwera"]
     CODES["Odczytanie kodów krajów<br>z odpowiedzi Banku Światowego"]
-    EU[/"Pobranie z Eurostatu wydatków<br>ludzi: kultura, kosmetyki,<br>gastronomia, samochody, wycieczki"/]
+    EU[/"Pobranie z Eurostatu (UE) i OECD (GB, USA)<br>wydatków ludzi: kultura, kosmetyki,<br>gastronomia, samochody, wycieczki"/]
     WEU["Czekanie na<br>odpowiedź serwera"]
 
     ALL["Oczekiwanie na komplet<br>danych ze wszystkich źródeł<br>(nieudane zapytanie program<br>ponawia, maksymalnie 6 razy)"]
@@ -36,15 +36,15 @@ flowchart TD
     MERGE["Połączenie danych gospodarczych<br>i filmowych według roku: suma przychodów<br>10 filmów, najlepszy film i jego przychód"]
     CULT["Obliczenie wydatków<br>na jednego mieszkańca i części<br>kultury we wszystkich wydatkach"]
     REAL["Przeliczenie przychodów filmów<br>na ceny z 2010 roku<br>(bez wpływu wzrostu cen w USA)"]
-    DIFF["Obliczenie zmian względem<br>poprzedniego roku i zwykłego<br>tempa wzrostu w każdym kraju"]
+    DIFF["Obliczenie zmian względem<br>poprzedniego roku i zwykłej różnicy<br>wobec konsumpcji w każdym kraju"]
 
     TAG["Oznaczenie lat<br>kryzysów i wojen<br>(plik events.csv)"]
     NEXT["Wybranie kolejnego<br>kraju i roku do oceny"]
     WARQ{"Czy w tym roku w kraju<br>trwała wojna?"}
     R_WAR["Wynik:<br>WOJNA"]
     PAN{"Czy to rok pandemii<br>2020–2022?"}
-    SLOW{"Czy było spowolnienie gospodarki?<br>(spadek wydatków ludzi lub PKB<br>na mieszkańca albo wzrost bezrobocia<br>o co najmniej 0,5 punktu)"}
-    UP{"Czy wydatki na kulturę<br>wzrosły i to szybciej niż zwykle?<br>(dla całego świata:<br>przychody kin)"}
+    SLOW{"Czy było spowolnienie gospodarki?<br>(spadek wydatków ludzi na mieszkańca<br>albo spadek PKB na mieszkańca razem<br>ze wzrostem bezrobocia o co najmniej 0,5 punktu)"}
+    UP{"Czy wydatki na kulturę<br>wzrosły i wypadły lepiej niż cała<br>konsumpcja, ponad zwykłą różnicę?<br>(dla całego świata:<br>przychody kin)"}
     SHARE{"Czy na tle wszystkich<br>wydatków kultura wypadła<br>lepiej niż zwykle?"}
     R_PAN["Wynik:<br>PANDEMIA"]
     R_NOSLOW["Wynik:<br>BRAK_SPOWOLNIENIA"]

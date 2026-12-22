@@ -71,10 +71,11 @@ class LipstickAnalyzerTest {
     }
 
     @Test
-    void comparesCultureWithUsualGrowth() {
+    void comparesCultureWithAllConsumption() {
         assertEquals(TAK, effect(-1.0, 5));
-        assertEquals(CZESCIOWY, effect(-4.0, 1), "wolniej niz zwykle, ale duzo lepiej niz konsumpcja");
-        assertEquals(CZESCIOWY, effect(-4.0, 2), "sam wzrost to za malo");
+        assertEquals(TAK, effect(-4.0, 1), "wolniej niz zwykle, ale duzo lepiej niz konsumpcja");
+        assertEquals(CZESCIOWY, effect(-4.0, -1), "kultura spadla, ale mniej niz konsumpcja");
+        assertEquals(NIE, effect(-1.0, 0.0), "ta sama przewaga co zwykle to za malo");
         assertEquals(NIE, effect(-1.0, -3));
         assertEquals(BRAK_SPOWOLNIENIA, effect(1.0, 5));
         assertEquals(BRAK_DANYCH, effect(null, 5));
@@ -98,8 +99,23 @@ class LipstickAnalyzerTest {
     }
 
     @Test
-    void risingUnemploymentIsSlowdown() {
-        assertEquals(true, analyze(2000, 2.0, 5.5, 3, 0, 0).getEconomicSlowdown());
+    void fallingConsumptionIsSlowdown() {
+        assertEquals(true, analyze(2000, -0.5, 5, 3, 0, 0).getEconomicSlowdown());
+    }
+
+    @Test
+    void risingUnemploymentAloneIsNotSlowdown() {
+        assertEquals(false, analyze(2000, 2.0, 5.5, 3, 0, 0).getEconomicSlowdown());
+    }
+
+    @Test
+    void fallingGdpNeedsRisingUnemploymentToBeSlowdown() {
+        AgregatedRecord both = rec("PL", 2009, 1.0, -1, 5.5, bd(100));
+        AgregatedRecord gdpOnly = rec("PL", 2010, 1.0, -1, 5.5, bd(100));
+        new LipstickAnalyzer().analyze(List.of(rec("PL", 2008, 1.0, 1, 5, bd(100)), both), List.of(), Map.of());
+        new LipstickAnalyzer().analyze(List.of(rec("PL", 2009, 1.0, 1, 5.4, bd(100)), gdpOnly), List.of(), Map.of());
+        assertEquals(true, both.getEconomicSlowdown());
+        assertEquals(false, gdpOnly.getEconomicSlowdown());
     }
 
     @Test
@@ -128,11 +144,29 @@ class LipstickAnalyzerTest {
 
     @Test
     void ignoresImputedUnemployment() {
-        AgregatedRecord r = rec("PL", 2009, 1.0, 1, 9, bd(100));
+        AgregatedRecord r = rec("PL", 2009, 1.0, -1, 9, bd(100));
         r.setImputedFields(Set.of("unemployment"));
         new LipstickAnalyzer().analyze(List.of(rec("PL", 2008, 1.0, 1, 5, bd(100)), r), List.of(), Map.of());
         assertNull(r.getUnemploymentChange());
         assertNull(r.getEconomicSlowdown());
+    }
+
+    @Test
+    void nationalCurrencySpendingGivesGrowthAndShareButNoEuroLevels() {
+        List<AgregatedRecord> records = new ArrayList<>();
+        List<HouseholdSpending> spending = new ArrayList<>();
+        for (int year = 2007; year <= 2008; year++) {
+            records.add(rec("GB", year, 2.0, 1, 5, bd(100)));
+            BigDecimal real = year == 2007 ? bd(100) : bd(103);
+            spending.add(new HouseholdSpending("GB", year, real, real, bd(1000), Map.of(), "GBP", HouseholdSpending.OECD));
+        }
+        new LipstickAnalyzer().analyze(records, spending, Map.of());
+        AgregatedRecord r = records.get(1);
+        assertNull(r.getCultureRealPerCapitaEUR());
+        assertNull(r.getCulturePerCapitaEUR());
+        assertNumber(3, r.getCultureRealGrowthPct());
+        assertNumber(10.3, r.getCultureSharePct());
+        assertEquals("REKREACJA_OECD", r.getLipstickBasis());
     }
 
     private static List<AgregatedRecord> world(String country, double lastGrowth) {

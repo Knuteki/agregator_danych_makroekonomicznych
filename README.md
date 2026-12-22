@@ -5,13 +5,28 @@
 
 ---
 
+## Gotowy dashboard (bez kluczy i bazy)
+
+Wynik programu można obejrzeć bez uruchamiania czegokolwiek i bez żadnych kluczy: plik
+[`docs/dashboard.html`](docs/dashboard.html) to dashboard wygenerowany 22.12.2026 z danych World Bank, Eurostatu i OECD.
+Jest to jeden plik HTML, który działa offline. Pobierz go i otwórz w przeglądarce.
+
+Po włączeniu GitHub Pages (Settings → Pages → branch `master`, folder `/docs`) dashboard otwiera się też bezpośrednio:
+https://knuteki.github.io/agregator_danych_makroekonomicznych/dashboard.html
+
+Ten dashboard nie zawiera danych o filmach (box office z TMDB), bo do ich pobrania potrzebny jest klucz API.
+Własny, pełny dashboard powstaje po uruchomieniu programu z kluczem, patrz niżej.
+
+---
+
 ## Hipoteza badawcza
 
 W okresach spowolnienia gospodarczego konsumenci rezygnują z dużych zakupów,
 ale częściej sięgają po drobne przyjemności (kino, kosmetyki).
 
-Program sprawdza to, porównując wzrost wydatków w latach spowolnienia ze **zwykłym tempem**
-tego samego kraju (mediana z lat bez spowolnienia i pandemii).
+Program sprawdza to, porównując wydatki na kulturę z całą konsumpcją: w latach spowolnienia liczy, o ile kultura
+wypadła lepiej niż konsumpcja, i zestawia to ze **zwykłą różnicą** tego samego kraju (mediana z lat bez spowolnienia i pandemii).
+Dodatkowo dashboard szacuje, jak mocno wydatki na kulturę reagują na zmianę konsumpcji (przedział ufności z losowania całych lat).
 
 Aplikacja umożliwia analizę korelacji między:
 
@@ -21,7 +36,7 @@ Aplikacja umożliwia analizę korelacji między:
 | Stopa bezrobocia (%) | Tytuł #1 hit kinowy roku |
 | Realny wzrost PKB (%) | Liczba uwzględnionych filmów |
 
-**Źródła danych:** [World Bank Open Data API](https://datahelpdesk.worldbank.org/) + [TMDB API](https://developer.themoviedb.org/docs) + [Eurostat](https://ec.europa.eu/eurostat/web/main/data/database) (wydatki gospodarstw)
+**Źródła danych:** [World Bank Open Data API](https://datahelpdesk.worldbank.org/) + [TMDB API](https://developer.themoviedb.org/docs) + [Eurostat](https://ec.europa.eu/eurostat/web/main/data/database) (wydatki gospodarstw w UE) + [OECD](https://data.oecd.org/api) (wydatki gospodarstw w GB i USA)
 
 ---
 
@@ -65,11 +80,13 @@ src/main/java/com/agregator/
 ├── extract/
 │   ├── ApiHttpClient.java         # Wspólny HTTP: limit równoległości + ponawianie (429/5xx)
 │   ├── WorldBankClient.java       # HTTP → World Bank API (inflacja, bezrobocie, PKB)
-│   ├── EurostatClient.java        # Wydatki krajowe: kultura, auta, wycieczki, kosmetyki, gastronomia
+│   ├── EurostatClient.java        # Wydatki krajowe (UE): kultura, auta, wycieczki, kosmetyki, gastronomia
+│   ├── OecdClient.java            # To samo dla GB i USA z OECD (COICOP 1999: rekreacja i kultura)
 │   └── TmdbClient.java            # HTTP → TMDB API (box-office filmowy)
 ├── transform/
 │   ├── DataCleaner.java           # Deduplication, imputation, outlier removal
 │   ├── LipstickAnalyzer.java      # Wskaźniki i ocena efektu szminki
+│   ├── WorldAggregator.java       # Agregat SWIAT: średnia ważona z krajów z danymi
 │   ├── EventCatalog.java          # Lista wojen i kryzysów z events.csv
 │   └── DataMerger.java            # Merge makro + filmy wg klucza roku
 ├── load/
@@ -79,7 +96,7 @@ src/main/java/com/agregator/
 └── model/
     ├── MacroIndicator.java        # POJO: dane makroekonomiczne
     ├── MovieData.java             # POJO: dane filmowe z TMDB
-    ├── HouseholdSpending.java     # Wydatki gospodarstw z Eurostatu
+    ├── HouseholdSpending.java     # Wydatki gospodarstw (Eurostat, OECD)
     ├── SpendingCategory.java      # Kategorie porównywane z kulturą
     ├── LipstickEffect.java        # Możliwe oceny
     ├── EconomicEvent.java         # Wydarzenie i jego rodzaj (EventType.java)
@@ -159,7 +176,7 @@ Jeśli masz Oracle, uruchom schemat:
 sqlplus system/oracle@localhost:1521:XE @sql/schema.sql
 ```
 
-Jeśli tabela już istnieje, zamiast tego uruchom raz kolejno `sql/migration_01_top_film_przychod.sql`, `sql/migration_02_efekt_szminki.sql`, `sql/migration_03_trend.sql` i `sql/migration_04_wydarzenia.sql`.
+Jeśli tabela już istnieje, zamiast tego uruchom raz kolejno `sql/migration_01_top_film_przychod.sql`, `sql/migration_02_efekt_szminki.sql`, `sql/migration_03_trend.sql`, `sql/migration_04_wydarzenia.sql` i `sql/migration_05_swiat.sql`.
 
 ---
 
@@ -168,7 +185,7 @@ Jeśli tabela już istnieje, zamiast tego uruchom raz kolejno `sql/migration_01_
 Po zapisie CSV program generuje **dashboard HTML** (`dashboard_efekt_szminki.html`) – jeden plik,
 który otwierasz w przeglądarce, bez internetu:
 
-- ocena ogólna liczona z danych: czy widać efekt, sprawdziany, możliwe wyjaśnienia i sposób obliczenia,
+- ocena ogólna liczona z danych: czy widać efekt, cztery sprawdziany (w tym reakcja kultury na konsumpcję z przedziałem 95%), możliwe wyjaśnienia i sposób obliczenia,
 - kafelki z liczbą lat z efektem TAK / CZĘŚCIOWY / NIE,
 - mapa „kraj × rok” z oceną reguł (najedź, aby zobaczyć liczby),
 - tabela lat spowolnienia według wojen i kryzysów,
@@ -205,6 +222,9 @@ mvn exec:java -Dexec.args="--start-year 2015 --end-year 2024"
 mvn test
 ```
 
+Po zapisaniu wyników program pyta w konsoli o kod kraju i wypisuje tabelę ocen dla tego kraju. Wpisanie `0` kończy
+działanie (tak samo brak danych na wejściu).
+
 ---
 
 ## Wynik działania
@@ -233,18 +253,19 @@ year;country_code;inflation_rate_pct;unemployment_rate_pct;gdp_growth_rate_pct;t
 | `unemployment_change_pp` | zmiana bezrobocia r/r (pkt proc.) |
 | `gdp_per_capita_growth_pct`, `consumption_per_capita_growth_pct` | realny wzrost na osobę (World Bank) |
 | `population` | liczba ludności |
-| `culture_spending_per_capita_eur`, `..._real_per_capita_eur2020` | krajowe wydatki na usługi kulturalne na osobę: nominalne / ceny 2020 (Eurostat CP096; brak dla US, GB) |
+| `culture_spending_per_capita_eur`, `..._real_per_capita_eur2020` | krajowe wydatki na usługi kulturalne na osobę: nominalne / ceny 2020 (UE: Eurostat CP096; dla GB i US te kolumny są puste, bo OECD podaje kwoty w funtach i dolarach, ale wzrost i udział są liczone) |
 | `culture_real_growth_pct` | zmiana realna r/r |
 | `culture_share_pct`, `culture_share_change_pp` | udział w konsumpcji i jego zmiana |
 | `box_office_real_usd2010`, `box_office_real_growth_pct` | globalny box-office w USD z 2010 r. (CPI USA) |
 | `pandemic_year` | TAK dla 2020–2022 (2022 = odbicie po lockdownach) |
-| `economic_slowdown` | konsumpcja lub PKB na osobę < 0, albo bezrobocie ≥ +0,5 pkt proc. |
-| `lipstick_basis` | `KULTURA_KRAJ` albo `BOX_OFFICE_SWIAT` (tylko WLD) |
+| `economic_slowdown` | konsumpcja na osobę < 0, albo PKB na osobę < 0 razem z bezrobociem ≥ +0,5 pkt proc. (sam wzrost bezrobocia lub sam spadek PKB nie wystarcza) |
+| `lipstick_basis` | `KULTURA_KRAJ` (UE), `REKREACJA_OECD` (GB, US), `BOX_OFFICE_SWIAT` (WLD) albo `SUMA_KRAJOW` (SWIAT) |
+| `world_coverage_pct` | tylko dla `SWIAT`: jaki udział światowej konsumpcji prywatnej mają kraje wliczone do agregatu |
 | `lipstick_effect` | `TAK`, `CZESCIOWY`, `NIE`, `BRAK_SPOWOLNIENIA`, `BRAK_DANYCH`, `PANDEMIA`, `WOJNA` (reguła poniżej) |
 | `event_type`, `event_name` | wojna lub kryzys w danym roku (z `events.csv`) |
 | `assessed_growth_pct`, `usual_growth_pct` | oceniany wzrost wydatków na osobę i zwykłe tempo w tym kraju |
 | `excess_growth_pp` | różnica: oceniany wzrost minus zwykłe tempo |
-| `relative_excess_pp` | o ile przewaga nad wzrostem całej konsumpcji była większa niż zwykle |
+| `relative_excess_pp` | o ile przewaga nad wzrostem całej konsumpcji była większa niż zwykle (podstawa oceny) |
 | `small_pleasures_excess_pp` | średnie odchylenie: kultura, kosmetyki i higiena (CP131), gastronomia (CP111) |
 | `big_purchases_excess_pp` | średnie odchylenie: samochody (CP071), wycieczki zorganizowane (CP098) |
 | `cars_growth_pct`, `holidays_growth_pct`, `personal_care_growth_pct`, `restaurants_growth_pct` | realna zmiana r/r na osobę |
@@ -252,14 +273,22 @@ year;country_code;inflation_rate_pct;unemployment_rate_pct;gdp_growth_rate_pct;t
 
 **Reguła oceny** (tylko lata spowolnienia):
 
-- `TAK` – wydatki na kulturę (dla WLD: box office) realnie wzrosły **i** rosły szybciej niż zwykle,
-- `CZESCIOWY` – nie spełniono `TAK`, ale na tle całej konsumpcji było lepiej niż zwykle,
+- `TAK` – wydatki na kulturę (dla WLD: box office) realnie wzrosły **i** ich przewaga nad całą konsumpcją była większa niż zwykle (`relative_excess_pp` > 0),
+- `CZESCIOWY` – przewaga jak wyżej, ale wydatki na kulturę nie wzrosły (spadły mniej niż konsumpcja),
 - `NIE` – w pozostałych przypadkach,
 - `BRAK_DANYCH` – m.in. gdy kraj ma mniej niż 5 lat zwykłych z danymi.
+
+**Wiersz `SWIAT`** to średnia ważona wzrostów z krajów, które mają dane o wydatkach (UE, GB, USA), z wagami wydatków
+prywatnych w USD z poprzedniego roku (World Bank, `NE.CON.PRVT.CD`), w latach z danymi z co najmniej 5 krajów
+i z pokryciem co najmniej 30% światowej konsumpcji prywatnej. Konsumpcję, PKB, bezrobocie i kategorie wydatków
+agreguje się tak samo, a spowolnienie i ocenę liczy się jak dla kraju. Nie obejmuje m.in. Chin, Indii i Brazylii,
+więc nie jest miarą całego świata. Wiersze `WLD` (box office) i `SWIAT` nie wchodzą do zbiorczych liczb w dashboardzie.
 
 **Wojny i kryzysy** są wpisane w `src/main/resources/events.csv` (daty przybliżone, można je edytować;
 po zmianie trzeba przebudować JAR). `WOJNA_W_KRAJU` wyłącza rok z oceny i ze zwykłego tempa,
 pozostałe rodzaje tylko oznaczają lata.
+
+Dla GB i USA (`lipstick_basis` = `REKREACJA_OECD`) wydatki na kulturę to „usługi rekreacyjne i kulturalne” z OECD (COICOP 1999, kod CP094): zakres jest szerszy niż CP096 w UE i obejmuje m.in. sport i hazard, więc wyników nie należy porównywać wprost. Dla GB brak wycieczek zorganizowanych (OECD nie podaje dla nich wolumenu). Zapytanie do OECD wykonuje się raz na uruchomienie programu (API ma niski limit zapytań).
 
 Duże zakupy łatwiej odłożyć niż drobne, więc to, że spadają mocniej, samo nie dowodzi efektu szminki.
 Ocena pokazuje współwystępowanie, nie przyczynę. CP096 obejmuje nie tylko kina, ale też m.in. teatry, koncerty i muzea.
