@@ -208,6 +208,9 @@ mvn exec:java -Dexec.args="--start-year 2015 --end-year 2024"
 mvn test
 ```
 
+Po zapisaniu wyników program pyta w konsoli o kod kraju i wypisuje tabelę ocen dla tego kraju. Wpisanie `0` kończy
+działanie (tak samo brak danych na wejściu).
+
 ---
 
 ## Wynik działania

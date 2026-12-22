@@ -29,6 +29,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Scanner;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.stream.IntStream;
@@ -198,10 +199,11 @@ public class Main {
 
         if (failed) {
             log.error("Pipeline zakonczony z bledami zapisu (patrz wyzej).");
-            return 1;
+        } else {
+            printSummary(merged, csvPath);
         }
-        printSummary(merged, csvPath);
-        return 0;
+        new ConsoleMenu(new Scanner(System.in), System.out).run(merged);
+        return failed ? 1 : 0;
     }
 
     private static String secret(Properties cfg, String env, String key, String fallback) {
